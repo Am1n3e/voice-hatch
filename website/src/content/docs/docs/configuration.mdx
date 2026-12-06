@@ -53,6 +53,36 @@ Supported shortcut modifiers: `ctrl`/`control`, `alt`/`option`, `shift`, `cmd`/`
 
 Choose any compatible model installed in your local Ollama service. Cloud model names and non-loopback endpoints are not supported. If the selected option is No cleanup and no spoken instruction is added, the model is not called. App-specific defaults and manual selections can override the global default; see [Profiles](/docs/profiles/).
 
+## Local model options
+
+VoiceHatch does not package or redistribute Ollama model weights. The `cleanup.model` setting simply points to a model you install in your own Ollama service. The model's license is separate from VoiceHatch's source code license and applies to your use of that model, even though VoiceHatch is free.
+
+These are example values for `cleanup.model`, not a list of the only supported models:
+
+| Model | Approx. download size | Published model license |
+| --- | --- | --- |
+| [`qwen2.5:1.5b`](https://ollama.com/library/qwen2.5:1.5b) | 986 MB | Apache 2.0 |
+| [`qwen2.5:3b`](https://ollama.com/library/qwen2.5:3b) (current default) | 1.9 GB | Qwen Research License; non-commercial research/evaluation |
+| [`qwen2.5:7b`](https://ollama.com/library/qwen2.5:7b) | 4.7 GB | Apache 2.0 |
+| [`mistral:7b`](https://ollama.com/library/mistral:7b) | 4.4 GB | Apache 2.0 |
+
+Smaller models generally need fewer resources; larger models may be better suited to more involved transformations. These are published model download sizes, not measured RAM requirements or VoiceHatch quality benchmarks. Check each model's license and select one suited to your intended use.
+
+For example, to use Qwen 2.5 1.5B:
+
+```sh
+ollama pull qwen2.5:1.5b
+```
+
+Edit only the `model` field inside the existing `cleanup` section of `config.yaml`:
+
+```yaml
+cleanup:
+  model: "qwen2.5:1.5b"
+```
+
+Keep the other cleanup settings, then reload the configuration. See [Install Ollama](/docs/getting-started/#install-ollama) for setup.
+
 ## Apply changes
 
 ```sh

@@ -97,20 +97,16 @@ See [Ollama's local-only configuration](https://docs.ollama.com/faq#how-do-i-dis
 
 ### 3. Download a local model
 
-The default cleanup model, `qwen2.5:3b`, has a research/evaluation-only license for non-commercial use. For other uses, select a locally installed model with suitable license terms in `config.yaml`.
+Choose a model from the [local model options](/docs/configuration/#local-model-options). VoiceHatch only references the model name; Ollama downloads and runs the model separately. The current default, `qwen2.5:3b`, is licensed for non-commercial research/evaluation. Choose a model whose license permits your intended use.
 
-For research or evaluation, download the default model:
-
-```sh
-ollama pull qwen2.5:3b
-ollama list
-```
-
-For a smaller Apache 2.0-licensed alternative, install [`qwen2.5:1.5b`](https://ollama.com/library/qwen2.5:1.5b), set `cleanup.model` to `qwen2.5:1.5b` in [config.yaml](/docs/configuration/), and reload the configuration.
+For example, install the Apache 2.0-licensed Qwen 2.5 1.5B model:
 
 ```sh
 ollama pull qwen2.5:1.5b
+ollama list
 ```
+
+Set `cleanup.model` to `qwen2.5:1.5b` in [config.yaml](/docs/configuration/) and reload. For any other model, use its installed Ollama tag instead.
 
 VoiceHatch connects to `http://127.0.0.1:11434` by default. Keep the service running while using transformation profiles. If you prefer dictation without Ollama, select **No cleanup**.
 

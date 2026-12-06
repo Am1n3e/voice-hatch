@@ -6,6 +6,10 @@ No Pro version, paywalls, accounts, analytics, or cloud service.
 
 [Website](https://am1n3e.github.io/voice-hatch/) · [Download](https://am1n3e.github.io/voice-hatch/download/) · [Documentation](https://am1n3e.github.io/voice-hatch/docs/) · [License](LICENSE) · [Third-party licenses](licenses/README.md)
 
+## Dictation and custom profiles
+
+![VoiceHatch demo showing live dictation, automatic paste and a YAML-configured Tasks profile](assets/usage.gif)
+
 ## Build and run locally
 
 Requires an Apple silicon Mac running macOS 14 or later, Swift 6+, and the macOS command line tools (`xcode-select --install`).

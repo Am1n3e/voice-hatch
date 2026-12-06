@@ -11,7 +11,7 @@ import { minimumMacOS, architecture, dmgUrl, dmgIsPreview, sourceUrl } from '../
 - {architecture} Mac running macOS {minimumMacOS} or later.
 - English speech for dictation.
 - Internet access for the first speech model download.
-- Ollama only if you want AI text transformation.
+- A running local Ollama installation and model for the Default profile and other text transformations. Ollama is not required for No cleanup.
 
 ## Install
 
@@ -61,19 +61,62 @@ Development rebuilds may require refreshing the app's Accessibility permission. 
 - **Microphone:** start a recording with **Control + Option + Space** (the default shortcut) and allow microphone access when macOS asks.
 - **Accessibility:** select **Enable Auto-Paste…** in the VoiceHatch menu or enable the app in **System Settings → Privacy & Security → Accessibility**. This allows automatic paste and optional app context. Without it, dictation still works and the result is copied to the clipboard.
 
-## Local models
+## Install Ollama
 
-On first use, VoiceHatch downloads and caches the English Parakeet speech model through FluidAudio. Later recordings are transcribed on your Mac.
+Complete this setup before using a transformation profile. Ollama is a separate application and is not included in the VoiceHatch DMG.
 
-For optional text transformation, install [Ollama](https://ollama.com/) and start its local service. The default cleanup model, `qwen2.5:3b`, has a research/evaluation-only license for non-commercial use. For other uses, select a locally installed model with suitable license terms in `config.yaml`.
+### 1. Install and start the service
+
+Download [Ollama for macOS](https://ollama.com/download/mac), drag Ollama into Applications, and open it. If requested, allow Ollama to install its command-line tool. See the [official macOS installation guide](https://docs.ollama.com/macos).
+
+Alternatively, if you already use [Homebrew](https://formulae.brew.sh/formula/ollama), install and start the command-line service:
+
+```sh
+brew install ollama
+brew services start ollama
+```
+
+Use one installation method, not both. Check that the CLI can connect to the running service:
+
+```sh
+ollama --version
+ollama list
+```
+
+### 2. Keep Ollama local
+
+To disable Ollama's cloud features, set the following property in `~/.ollama/server.json` (preserve any existing properties), then restart Ollama:
+
+```json
+{
+  "disable_ollama_cloud": true
+}
+```
+
+See [Ollama's local-only configuration](https://docs.ollama.com/faq#how-do-i-disable-ollamas-cloud-features) for details. No Ollama account is needed to run local models.
+
+### 3. Download a local model
+
+The default cleanup model, `qwen2.5:3b`, has a research/evaluation-only license for non-commercial use. For other uses, select a locally installed model with suitable license terms in `config.yaml`.
 
 For research or evaluation, download the default model:
 
 ```sh
 ollama pull qwen2.5:3b
+ollama list
 ```
 
-VoiceHatch uses `http://127.0.0.1:11434` by default. You can change the local Ollama model and endpoint in [config.yaml](/docs/configuration/). If you don't want to install Ollama, select **No cleanup** before submitting your dictation.
+For a smaller Apache 2.0-licensed alternative, install [`qwen2.5:1.5b`](https://ollama.com/library/qwen2.5:1.5b), set `cleanup.model` to `qwen2.5:1.5b` in [config.yaml](/docs/configuration/), and reload the configuration.
+
+```sh
+ollama pull qwen2.5:1.5b
+```
+
+VoiceHatch connects to `http://127.0.0.1:11434` by default. Keep the service running while using transformation profiles. If you prefer dictation without Ollama, select **No cleanup**.
+
+## Speech recognition model
+
+On first use, VoiceHatch downloads and caches the English Parakeet speech model through FluidAudio. Later recordings are transcribed on your Mac.
 
 Parakeet is covered by the [NVIDIA Open Model License](https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-open-model-license/). See the <a href={sourceUrl + '/tree/main/licenses'}>third-party license directory</a> for the full library and model notices.
 

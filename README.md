@@ -17,6 +17,6 @@ cd voice-hatch
 open .build-app/VoiceHatch.app
 ```
 
-VoiceHatch appears in the menu bar. Press **Control + Option + Space** to dictate. See the [installation guide](https://am1n3e.github.io/voice-hatch/docs/getting-started/) for permissions and optional Ollama setup.
+VoiceHatch appears in the menu bar. Press **Control + Option + Space** to dictate. For text transformation, [install and configure Ollama](https://am1n3e.github.io/voice-hatch/docs/getting-started/#install-ollama); select **No cleanup** to dictate without it. See the [installation guide](https://am1n3e.github.io/voice-hatch/docs/getting-started/) for permissions.
 
 Configuration lives in `~/.config/voicehatch/`. See the [CLI reference](https://am1n3e.github.io/voice-hatch/docs/cli/) and [agent questions guide](https://am1n3e.github.io/voice-hatch/docs/questions/).

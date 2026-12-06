@@ -1,4 +1,5 @@
 ---
+import { sitePath } from '../lib/site-path';
 import SiteLayout from '../layouts/SiteLayout.astro';
 import changelog from '../../../CHANGELOG.md?raw';
 import { version, dmgUrl } from '../lib/release';
@@ -19,6 +20,6 @@ const releases = changelog.split(/^## /m).slice(1).map(entry => {
       {release.description && <p>{release.description}</p>}
       <ul>{release.items.map(item => <li>{item}</li>)}</ul>
     </article>)}
-    <a href="/download/" class="button button-secondary">Downloads</a>
+    <a href={sitePath('/download/')} class="button button-secondary">Downloads</a>
   </section>
 </SiteLayout>

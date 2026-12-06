@@ -1,4 +1,5 @@
 ---
+import { sitePath } from '../lib/site-path';
 import SiteLayout from '../layouts/SiteLayout.astro';
 import { architecture, minimumMacOS, version, dmgUrl, sha256 } from '../lib/release';
 ---
@@ -8,7 +9,7 @@ import { architecture, minimumMacOS, version, dmgUrl, sha256 } from '../lib/rele
     <h1>Download VoiceHatch.</h1>
     <p>Always free and open-source. A lightweight menu bar app for on-device English dictation and optional local AI cleanup, with no accounts or license keys.</p>
     <div class="download-card">
-      <img src="/voicehatch.svg" width="80" height="80" alt="VoiceHatch icon"/>
+      <img src={sitePath('/voicehatch.svg')} width="80" height="80" alt="VoiceHatch icon"/>
       <div><h2>VoiceHatch {version}</h2><p>{architecture} · macOS {minimumMacOS} or later</p><p>Disk image (.dmg)</p></div>
       {dmgUrl ? <a href={dmgUrl} class="button button-primary">Download DMG</a> : <span class="button" aria-disabled="true">Not yet published</span>}
     </div>
@@ -20,6 +21,6 @@ import { architecture, minimumMacOS, version, dmgUrl, sha256 } from '../lib/rele
       <li>Open VoiceHatch and grant microphone access when you first record.</li>
     </ol>
     <p>For automatic text insertion, enable Accessibility access. For cleanup profiles, set up a local Ollama installation.</p>
-    <div class="actions"><a href="/docs/getting-started/" class="button button-secondary">Installation guide</a><a href="/changelog/" class="text-link">Release notes</a></div>
+    <div class="actions"><a href={sitePath('/docs/getting-started/')} class="button button-secondary">Installation guide</a><a href={sitePath('/changelog/')} class="text-link">Release notes</a></div>
   </section>
 </SiteLayout>

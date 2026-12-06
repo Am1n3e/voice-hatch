@@ -2,6 +2,7 @@
 title: Installation
 description: Install VoiceHatch and prepare local models.
 ---
+import { sitePath } from '../../../lib/site-path';
 import { minimumMacOS, architecture, dmgUrl, sourceUrl } from '../../../lib/release';
 
 ## Requirements
@@ -13,7 +14,7 @@ import { minimumMacOS, architecture, dmgUrl, sourceUrl } from '../../../lib/rele
 
 ## Install
 
-{dmgUrl ? <ol><li>Download VoiceHatch from the <a href="/download/">download page</a>.</li><li>Open the DMG and drag VoiceHatch into Applications.</li><li>Open VoiceHatch.</li></ol> : <p>The public DMG is not yet available. You can use the <a href={sourceUrl}>source repository</a> to build a development copy with Swift 6 and the macOS developer command line tools.</p>}
+{dmgUrl ? <ol><li>Download VoiceHatch from the <a href={sitePath('/download/')}>download page</a>.</li><li>Open the DMG and drag VoiceHatch into Applications.</li><li>Open VoiceHatch.</li></ol> : <p>The public DMG is not yet available. You can use the <a href={sourceUrl}>source repository</a> to build a development copy with Swift 6 and the macOS developer command line tools.</p>}
 
 {!dmgUrl && <pre><code>{'./scripts/build-app.sh\nopen .build-app/VoiceHatch.app'}</code></pre>}
 

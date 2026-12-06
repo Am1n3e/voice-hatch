@@ -1,4 +1,5 @@
 ---
+import { sitePath } from '../lib/site-path';
 import SiteLayout from '../layouts/SiteLayout.astro';
 ---
 <SiteLayout title="Privacy — VoiceHatch">
@@ -16,6 +17,6 @@ import SiteLayout from '../layouts/SiteLayout.astro';
     <p>The result is written to the macOS clipboard before a paste attempt. Your YAML files remain in the configured home directory. Access to the clipboard and files is governed by your operating system.</p>
     <h2>Agent questions</h2>
     <p>CLI-submitted questions and their context are stored in a local persistent queue. Opening a question never starts the microphone. Only an explicit answer submission writes the requested Markdown file; agent answers do not use the clipboard or Ollama. The question panel displays the supplied context without executing embedded content.</p>
-    <p><a href="/docs/context/">Read the context documentation</a> · <a href="/docs/troubleshooting/">Manage permissions</a></p>
+    <p><a href={sitePath('/docs/context/')}>Read the context documentation</a> · <a href={sitePath('/docs/troubleshooting/')}>Manage permissions</a></p>
   </section>
 </SiteLayout>

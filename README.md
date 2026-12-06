@@ -40,6 +40,8 @@ If your installed Node.js is older, use `npx --yes --package=node@22.23.4 -c 'np
 
 Use `npm run build` to generate a static site in `website/dist/`. Set `SITE_URL` to the canonical public URL when deploying to generate the sitemap. The website reads [release.json](release.json), the [changelog](CHANGELOG.md), and the app's actual default YAML and CLI help from source rather than maintaining independent copies.
 
+GitHub Pages is deployed by [the Pages workflow](.github/workflows/pages.yml) on pushes to `main`. In the repository's **Settings → Pages**, choose **GitHub Actions** as the publishing source. The workflow passes the site's origin and base path to Astro. Local development remains at the root URL; to test a repository-path deployment locally, run `SITE_URL=https://am1n3e.github.io SITE_BASE=/voice-hatch npm run build` from `website/`.
+
 A public download only appears when the release manifest contains its HTTPS URL and SHA-256 checksum. No download is published yet. A public DMG must be Developer ID signed and notarized before updating those fields.
 
 ## Checks

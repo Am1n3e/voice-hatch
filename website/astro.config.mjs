@@ -1,12 +1,33 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
+import { unified } from '@astrojs/markdown-remark';
+
+const base = (process.env.SITE_BASE || '').replace(/\/$/, '');
+
+// Prefix Markdown/MDX links and images without duplicating deployment paths
+// throughout the documentation. Absolute external links are untouched.
+function prefixMarkdownLinks() {
+  return (tree) => {
+    function visit(node) {
+      if (['link', 'image', 'definition'].includes(node.type) &&
+          typeof node.url === 'string' && /^\/(?!\/)/.test(node.url)) {
+        node.url = base + node.url;
+      }
+      node.children?.forEach(visit);
+    }
+    visit(tree);
+  };
+}
 
 export default defineConfig({
   output: 'static',
   site: process.env.SITE_URL,
+  base: base || '/',
+  markdown: { processor: unified({ remarkPlugins: [prefixMarkdownLinks] }) },
   integrations: [
     starlight({
       title: 'VoiceHatch',
+      disable404Route: true,
       favicon: '/voicehatch.svg',
       description: 'Documentation for VoiceHatch, a local-first dictation app for macOS.',
       customCss: ['./src/styles/docs.css'],

@@ -1,0 +1,11 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+import { sitePath } from '../lib/site-path';
+---
+<SiteLayout title="Page not found — VoiceHatch">
+  <section class="container page narrow">
+    <h1>Page not found.</h1>
+    <p>The page you requested may have moved.</p>
+    <p><a href={sitePath('/')}>Return to the homepage</a> or <a href={sitePath('/docs/')}>browse the documentation</a>.</p>
+  </section>
+</SiteLayout>

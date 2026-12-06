@@ -1,0 +1,90 @@
+---
+const routes = [
+  { name: 'Default', description: 'General cleanup', row: 4 },
+  { name: 'Slack', description: 'Conversation-aware', row: 5, selected: true },
+  { name: 'Email', description: 'Email formatting', row: 6 },
+  { name: 'No transformation', description: 'Raw transcript', row: 7, bypass: true },
+];
+---
+<figure class="workflow-diagram" aria-label="Voice is transcribed by the local speech-to-text model. The selected Slack profile transforms the text using app context; Default, Email and no transformation are alternatives. Output is pasted or copied.">
+  <div class="graph">
+    <div class="node voice"><strong>Voice</strong></div>
+    <span class="voice-arrow arrow" aria-hidden="true">→</span>
+    <div class="node transcription"><strong>Speech-to-text model</strong><span>FluidAudio / Parakeet</span></div>
+    <div class="branches branches-in" aria-hidden="true">
+      <svg viewBox="0 0 80 240" preserveAspectRatio="none" fill="none">
+        <path class="alternative" d="M0 90 H24 V30 H80 M0 90 H24 V150 H80 M0 90 H24 V210 H80" />
+        <path class="selected-path" d="M0 90 H80" />
+      </svg>
+    </div>
+    <div class="node context"><strong>App context</strong><span>e.g. visible Slack thread</span></div>
+    <span class="context-arrow arrow" aria-hidden="true">↓</span>
+    <span class="mobile-input-arrow arrow" aria-hidden="true">↓</span>
+    <div class="model-frame" aria-hidden="true"></div>
+    <div class="model-title"><strong>Text transformation model</strong><span> · Ollama</span></div>
+    {routes.map(route => <div class:list={['node','route', { selected: route.selected, bypass: route.bypass }]} style={`--route-row:${route.row}`}>
+      <strong>{route.name}</strong><span>{route.description}</span>
+    </div>)}
+    <div class="branches branches-out" aria-hidden="true">
+      <svg viewBox="0 0 80 240" preserveAspectRatio="none" fill="none">
+        <path class="alternative" d="M0 90 H24 V30 H80 M0 90 H24 V150 H80 M0 90 H24 V210 H80" />
+        <path class="selected-path" d="M0 90 H80" />
+      </svg>
+    </div>
+    <span class="mobile-output-arrow arrow" aria-hidden="true">↓</span>
+    <div class="node output"><strong>Text output</strong><span>Original app or clipboard</span></div>
+  </div>
+  <figcaption><span><i class="line-sample" aria-hidden="true"></i> Selected profile</span><span><i class="line-sample dotted" aria-hidden="true"></i> Alternative paths</span></figcaption>
+</figure>
+<style>
+  .workflow-diagram { margin: 0; }
+  .graph { display: grid; grid-template-columns: minmax(74px,.65fr) 36px minmax(140px,1.2fr) 76px minmax(250px,2.15fr) 76px minmax(120px,1fr); grid-template-rows: 64px 24px 36px repeat(4,60px); align-items: center; }
+  .node { border: 1px solid #dedede; border-radius: 9px; background: #fdfdfd; min-width: 0; padding: 12px; display: flex; flex-direction: column; gap: 5px; text-align: center; justify-content: center; }
+  .node strong { font-size: .98rem; line-height: 1.3; font-weight: 650; }
+  .node span, .model-title span { font-size: .8rem; color: #666; line-height: 1.4; }
+  .voice { grid-area: 5 / 1; }
+  .voice-arrow { grid-area: 5 / 2; }
+  .transcription { grid-area: 5 / 3; }
+  .context { grid-area: 1 / 5; justify-self: center; min-width: 190px; background: #f5f5f5; }
+  .context-arrow { grid-area: 2 / 5; }
+  .model-frame { grid-area: 3 / 5 / 7 / 6; align-self: stretch; border: 1px solid #dedede; border-radius: 11px; background: #f5f5f5; margin: 0 -9px; }
+  .model-title { grid-area: 3 / 5; text-align: center; font-size: .88rem; position: relative; }
+  .model-title strong { font-weight: 650; }
+  .route { grid-row: var(--route-row); grid-column: 5; position: relative; margin: 5px 0; align-self: stretch; padding: 7px 12px; flex-direction: row; align-items: center; justify-content: space-between; text-align: left; border-style: dashed; }
+  .route.selected { background: #222; border-color: #222; border-style: solid; color: white; }
+  .route.selected span { color: #e3e3e3; }
+  .route.bypass { background: #fdfdfd; margin-top: 10px; }
+  .output { grid-area: 5 / 7; }
+  .arrow { text-align: center; color: #444; font-size: 1.2rem; line-height: 1; }
+  .branches { grid-row: 4 / 8; align-self: stretch; position: relative; z-index: 1; pointer-events: none; }
+  .branches-in { grid-column: 4; }
+  .branches-out { grid-column: 6; }
+  .branches svg { width: 100%; height: 100%; display: block; overflow: visible; }
+  .branches-out svg { transform: scaleX(-1); }
+  .alternative { stroke: #969696; stroke-width: 1.5; stroke-dasharray: 3 5; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+  .selected-path { stroke: #222; stroke-width: 2; vector-effect: non-scaling-stroke; }
+  .mobile-input-arrow, .mobile-output-arrow { display: none; }
+  figcaption { display: flex; justify-content: center; flex-wrap: wrap; gap: .7rem 1.5rem; margin: 14px 0 0; font-size: .82rem; color: #666; }
+  figcaption span { display: inline-flex; align-items: center; gap: 7px; }
+  .line-sample { width: 24px; border-top: 2px solid #222; }
+  .line-sample.dotted { border-top: 2px dotted #969696; }
+  @media (max-width: 880px) {
+    .graph { grid-template-columns: minmax(0,1fr) minmax(0,1fr); grid-template-rows: auto 26px auto 26px 40px repeat(4,56px) 26px auto; column-gap: 12px; }
+    .voice { grid-area: 1 / 1 / 2 / 3; }
+    .voice-arrow { grid-area: 2 / 1; font-size: 0; }
+    .voice-arrow::after { content: '↓'; font-size: 1.2rem; }
+    .transcription { grid-area: 3 / 1; align-self: stretch; }
+    .context { grid-area: 3 / 2; min-width: 0; justify-self: stretch; align-self: stretch; }
+    .mobile-input-arrow { display: block; grid-area: 4 / 1; }
+    .context-arrow { grid-area: 4 / 2; }
+    .model-frame { grid-area: 5 / 1 / 9 / 3; margin: 0; }
+    .model-title { grid-area: 5 / 1 / 6 / 3; }
+    .route { grid-column: 1 / 3; grid-row: calc(var(--route-row) + 2); margin: 4px 9px; }
+    .route.bypass { margin-inline: 0; }
+    .branches { display: none; }
+    .mobile-output-arrow { display: block; grid-area: 10 / 1 / 11 / 3; }
+    .output { grid-area: 11 / 1 / 12 / 3; }
+    .node { padding: 10px; }
+    .route { padding: 6px 10px; }
+  }
+</style>

@@ -1,0 +1,12 @@
+{
+  "version": "0.5.0",
+  "build": 1,
+  "minimumMacOS": "14.0",
+  "architecture": "arm64",
+  "repository": "https://github.com/Am1n3e/voice-hatch",
+  "dmg": {
+    "url": "https://github.com/Am1n3e/voice-hatch/releases/download/v0.5.0/VoiceHatch-0.5.0-arm64-preview.dmg",
+    "sha256": "c21a72a1f8d8631e558118451b20fdcb2f6563dfef7afb84994d8010def47511",
+    "notarized": false
+  }
+}

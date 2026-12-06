@@ -1,0 +1,67 @@
+---
+title: Profiles
+description: Define app- and use-case-specific transformations using YAML.
+---
+import { Code } from '@astrojs/starlight/components';
+import { generalProfile } from '../../../lib/defaults';
+
+## How profiles work
+
+Store one `.yaml` or `.yml` file per profile in `~/.config/voicehatch/profiles/`. Each file defines one or more named prompts for different use cases. Add an `app` name to tailor the available prompts to a specific application, or omit it to make the profile shared.
+
+A prompt ID uses the format `filename/prompt_name`, without the file extension. For example, `notes/tasks` refers to the `tasks` prompt in `profiles/notes.yaml`.
+
+- **Default** (`general/dictation`) is the installed general-purpose prompt.
+- **No cleanup** (`normal`) is built in and does not require a profile file. Direct submission bypasses Ollama.
+- An app-specific `default_prompt` takes precedence over the global default when its app is active. If omitted, the global default applies. Use `normal` to automatically choose No cleanup for that app.
+- A manual choice in the widget overrides the default for that recording. The selector shows shared prompts and prompts for the source app, with descriptions and relative file paths.
+
+## Create a profile
+
+Use the [CLI](/docs/cli/#profile-init) to create a template, or write the YAML file directly. For example, `profiles/notes.yaml` can contain two prompts for Notes:
+
+```yaml
+version: 1
+app: Notes
+default_prompt: tasks
+prompts:
+  tasks:
+    description: Turn dictation into actionable tasks.
+    system: |
+      Break the dictated text into a list of actionable to-do items.
+      Preserve any deadlines and do not invent new tasks.
+      Return only the list.
+  concise:
+    description: Concise notes.
+    system: |
+      Clean up the text concisely without changing its meaning.
+      Return only the transformed text.
+```
+
+Application matching uses the macOS app name, ignoring case and surrounding whitespace. Only one profile file may declare a given application. Shared profiles omit `app` and use `cleanup.default_profile` in [config.yaml](/docs/configuration/) if they should be selected by default. `normal` is a reserved prompt name.
+
+## Reference material
+
+Add reference information at the profile level to help the model understand your terminology. All prompts in the profile share it.
+
+```yaml
+reference:
+  vocabulary:
+    - SwiftUI
+    - VoiceHatch
+  abbreviations:
+    SDK: software development kit
+    ETA: estimated time of arrival
+  additional_info:
+    - VoiceHatch is the project name.
+```
+
+Vocabulary, abbreviations and additional information are sent to the local Ollama model separately from the prompt instructions. They help resolve ambiguity without inserting unrelated facts. A prompt can also request [conversation context](/docs/context/), and a [spoken instruction](/docs/dictation/#add-a-spoken-instruction) can augment its transformation at submission time.
+
+## Installed default
+
+<Code code={generalProfile} lang="yaml" title="profiles/general.yaml" />
+
+## Apply changes
+
+Edit or remove profile files as needed, then validate and reload as described in [Configuration](/docs/configuration/#apply-changes). Update any default references before removing a prompt that is selected by default.

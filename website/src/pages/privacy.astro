@@ -1,0 +1,22 @@
+---
+import { sitePath } from '../lib/site-path';
+import SiteLayout from '../layouts/SiteLayout.astro';
+---
+<SiteLayout title="Privacy — VoiceHatch">
+  <section class="container page narrow">
+
+    <h1>Privacy by design.</h1>
+    <p>VoiceHatch is free and open-source, with no accounts, analytics, tracking or data collection. There is no VoiceHatch cloud service. Your recordings and transcripts are processed on your Mac, and the following sections explain what is stored locally and how permissions are used.</p>
+    <h2>Microphone &amp; transcription</h2>
+    <p>Recording starts when you invoke dictation. Recognition uses a local English model, downloaded on first use and cached on your device. Audio is processed in memory; VoiceHatch does not save recording files.</p>
+    <h2>Optional cleanup</h2>
+    <p>When a cleanup profile or spoken instruction is selected, the transcript and any configured reference material are sent to your local Ollama endpoint. The endpoint is restricted to loopback HTTP. Your Ollama installation and its configuration determine how it handles requests. No cleanup bypasses the model.</p>
+    <h2>Application context</h2>
+    <p>Accessibility permission enables safe automatic paste and optional Slack thread context. When configured, only the relevant visible thread messages are collected in bounded form and passed as reference data to local cleanup. VoiceHatch does not inspect unrelated channels or the contents of the destination text field.</p>
+    <h2>Clipboard &amp; configuration</h2>
+    <p>The result is written to the macOS clipboard before a paste attempt. Your YAML files remain in the configured home directory. Access to the clipboard and files is governed by your operating system.</p>
+    <h2>Agent questions</h2>
+    <p>CLI-submitted questions and their context are stored in a local persistent queue. Opening a question never starts the microphone. Only an explicit answer submission writes the requested Markdown file; agent answers do not use the clipboard or Ollama. The question panel displays the supplied context without executing embedded content.</p>
+    <p><a href={sitePath('/docs/context/')}>Read the context documentation</a> · <a href={sitePath('/docs/troubleshooting/')}>Manage permissions</a></p>
+  </section>
+</SiteLayout>

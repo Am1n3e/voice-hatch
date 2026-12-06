@@ -1,0 +1,61 @@
+---
+title: CLI reference
+description: Manage YAML configuration and queue agent questions.
+---
+import { Code } from '@astrojs/starlight/components';
+import { cliHelp } from '../../../lib/defaults';
+
+The CLI manages files and submits questions. It does not record audio, start dictation or run a model. You and your agents use the same commands.
+
+## Installation
+
+The CLI is bundled inside VoiceHatch.app. Link it into a directory on your PATH:
+
+```sh
+mkdir -p ~/.local/bin
+ln -s /Applications/VoiceHatch.app/Contents/Helpers/voicehatch ~/.local/bin/voicehatch
+```
+
+For a development build, use `$PWD/.build-app/VoiceHatch.app/Contents/Helpers/voicehatch` from the source checkout instead. Ensure `~/.local/bin` is on your shell's PATH.
+
+## Commands
+
+<Code code={cliHelp} lang="text" title="voicehatch --help" />
+
+### profile init
+
+```sh
+voicehatch profile init notes --app Notes
+```
+
+Creates `profiles/notes.yaml` with a starter prompt and empty reference fields. The absolute path is printed to stdout. Omit `--app` for a shared profile. Existing files and default selections are never overwritten.
+
+Names must begin with a lowercase letter or digit and contain only lowercase letters, digits, hyphens or underscores. See [Profiles](/docs/profiles/) for the YAML format.
+
+### config validate
+
+```sh
+voicehatch config validate
+```
+
+Checks the configuration and all profiles without modifying them. On success, prints the profile and prompt counts. Validation does not confirm that a local model is installed or that the app is running.
+
+### config reload
+
+```sh
+voicehatch config reload
+```
+
+Validates the files, requests a reload from the running app and waits for its acknowledgment. Both must use the same configuration home. Invalid configuration leaves the previous settings intact.
+
+### ask
+
+```sh
+voicehatch ask question.md [--output answer.md]
+```
+
+Validates and queues a Markdown question, then immediately prints the absolute expected answer path. The file appears only after the user submits an answer. The agent can continue working or wait for the file. See [Agent questions](/docs/questions/) for the format, examples and filesystem guarantees.
+
+## Errors
+
+Commands report failures on stderr and exit nonzero. Invalid command syntax exits with code `2`; other failures use code `1`.

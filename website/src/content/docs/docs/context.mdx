@@ -1,0 +1,29 @@
+---
+title: Conversation context
+description: Use application context when transforming a transcript.
+---
+import { Code } from '@astrojs/starlight/components';
+import { slackProfile } from '../../../lib/defaults';
+
+When a selected prompt requests context, VoiceHatch can send relevant conversation messages as reference material to the local transformation model. Currently, context capture supports the visible Slack thread associated with your original reply field.
+
+For example, if you dictate “I'll send it by Friday” in a Slack thread about a proposal draft, the selected prompt can use that context to clarify what “it” refers to.
+
+## Slack profile
+
+The installed Slack profile requests thread context for its Slack prompt:
+
+<Code code={slackProfile} lang="yaml" title="profiles/slack.yaml" />
+
+A context policy belongs to an individual prompt, not the entire profile. Set `sources: [slack_thread]`, `max_messages` (1–20) and `max_chars` (100–12000). Remove the `context` field to disable capture for a prompt.
+
+When context is available, the recording widget displays a message count beside the source app. Changing the prompt updates the count; context is checked again on submission.
+
+## What is read
+
+- The original Slack thread and its associated visible messages, using Accessibility permission.
+- A bounded selection of messages, sent as reference data to your local Ollama model.
+
+VoiceHatch does not scroll the thread or read the channel behind it. If the original field changes, the thread closes or context is unavailable, transformation continues without that context. **No cleanup** submissions do not request app context.
+
+Other apps can use profiles and reference vocabulary, but automatic context capture is currently supported only for Slack threads.

@@ -1,0 +1,78 @@
+---
+title: Installation
+description: Install VoiceHatch and prepare local models.
+---
+import { sitePath } from '../../../lib/site-path';
+import { Code } from '@astrojs/starlight/components';
+import { minimumMacOS, architecture, dmgUrl, dmgIsPreview, sourceUrl } from '../../../lib/release';
+
+## Requirements
+
+- {architecture} Mac running macOS {minimumMacOS} or later.
+- English speech for dictation.
+- Internet access for the first speech model download.
+- Ollama only if you want AI text transformation.
+
+## Install
+
+{dmgIsPreview && <p><strong>Development preview:</strong> the DMG is ad-hoc signed and has not been notarized by Apple. macOS may prevent it from opening. If that happens, build from source below or wait for a notarized release.</p>}
+
+{dmgUrl ? <ol><li>Download VoiceHatch from the <a href={sitePath('/download/')}>download page</a>.</li><li>Open the DMG and drag VoiceHatch into Applications.</li><li>Open VoiceHatch.</li></ol> : <p>The public DMG is not yet available. Build a development copy from the source repository below.</p>}
+
+## Build from source
+
+You can build and run VoiceHatch yourself on an Apple silicon Mac. You do not need an Apple Developer account, a notarized DMG, or Node.js to build the native app.
+
+### 1. Install the development tools
+
+Install the macOS command line tools if they are not already installed:
+
+```sh
+xcode-select --install
+```
+
+Once installation completes, check that Swift 6 or later is available:
+
+```sh
+swift --version
+```
+
+### 2. Clone, build and run
+
+<Code code={`git clone ${sourceUrl}.git\ncd voice-hatch\n./scripts/build-app.sh\nopen .build-app/VoiceHatch.app`} lang="sh" />
+
+The first build downloads the Swift package dependencies. The script creates and ad-hoc signs the local app bundle at `.build-app/VoiceHatch.app`. Use **No cleanup** if Ollama is not installed yet.
+
+VoiceHatch appears in the menu bar. There is no main application window or settings interface.
+
+### 3. Rebuild after changes
+
+Quit VoiceHatch using its menu bar item, then run the following from the source checkout whenever you update the code:
+
+```sh
+./scripts/build-app.sh
+open .build-app/VoiceHatch.app
+```
+
+Development rebuilds may require refreshing the app's Accessibility permission. See [Troubleshooting](/docs/troubleshooting/#text-is-copied-instead-of-pasted).
+
+## Permissions
+
+- **Microphone:** start a recording with **Control + Option + Space** (the default shortcut) and allow microphone access when macOS asks.
+- **Accessibility:** select **Enable Auto-Paste…** in the VoiceHatch menu or enable the app in **System Settings → Privacy & Security → Accessibility**. This allows automatic paste and optional app context. Without it, dictation still works and the result is copied to the clipboard.
+
+## Local models
+
+On first use, VoiceHatch downloads and caches the English Parakeet speech model through FluidAudio. Later recordings are transcribed on your Mac.
+
+For optional text transformation, install [Ollama](https://ollama.com/) and start its local service. Download the default cleanup model:
+
+```sh
+ollama pull qwen2.5:3b
+```
+
+VoiceHatch uses `http://127.0.0.1:11434` by default. You can change the local Ollama model and endpoint in [config.yaml](/docs/configuration/). If you don't want to install Ollama, select **No cleanup** before submitting your dictation.
+
+## Your first dictation
+
+Focus a text field in another app, press **Control + Option + Space**, speak, and submit once recognized text appears. See [Dictation](/docs/dictation/) for controls, profiles and output behavior. Install the [CLI](/docs/cli/#installation) if you want to manage files from the terminal or integrate an AI agent.

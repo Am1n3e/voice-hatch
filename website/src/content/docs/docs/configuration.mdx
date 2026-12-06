@@ -1,0 +1,63 @@
+---
+title: Configuration
+description: Configure recording, local models and defaults in YAML.
+---
+import { Code } from '@astrojs/starlight/components';
+import { defaultConfig } from '../../../lib/defaults';
+
+## Configuration home
+
+VoiceHatch creates these files on first launch:
+
+```text
+~/.config/voicehatch/
+├── config.yaml
+└── profiles/
+    ├── general.yaml
+    └── slack.yaml
+```
+
+Edit the files directly, or choose **Open Config** in the menu bar to reveal them. After editing, choose **Reload Config** or use the [CLI](/docs/cli/). There is no separate settings UI.
+
+Set `VOICEHATCH_CONFIG_DIR` to use a different configuration home. The app and CLI must use the same directory for reloads.
+
+## Default config.yaml
+
+<Code code={defaultConfig} lang="yaml" title="~/.config/voicehatch/config.yaml" />
+
+This is the actual default file installed by VoiceHatch, sourced from the application code.
+
+## Recording
+
+| Field | Behavior |
+| --- | --- |
+| `version` | Schema version; must be `1` |
+| `shortcut` | Global shortcut, e.g. `ctrl+alt+space` or `cmd+shift+m` |
+| `recording.input_device` | `default` for the system microphone, or a Core Audio input device UID |
+| `recording.max_duration_seconds` | Maximum recording duration, 1–3600 seconds |
+
+Supported shortcut modifiers: `ctrl`/`control`, `alt`/`option`, `shift`, `cmd`/`command`. The final key must be `space` or a letter (`a`–`z`).
+
+## Models and transformation
+
+| Field | Behavior |
+| --- | --- |
+| `transcription.engine` | `fluidaudio` (currently fixed) |
+| `transcription.model` | `parakeet-eou` (currently fixed; English streaming) |
+| `cleanup.provider` | `ollama` (currently fixed) |
+| `cleanup.model` | Name of a locally installed Ollama model, such as `qwen2.5:3b` |
+| `cleanup.base_url` | Loopback HTTP endpoint for your local Ollama service |
+| `cleanup.temperature` | Generation temperature, 0–2 |
+| `cleanup.timeout_seconds` | Request timeout, 1–600 seconds |
+| `cleanup.default_profile` | Global default: shared prompt ID such as `general/dictation`, or `normal` for No cleanup |
+
+Choose any compatible model installed in your local Ollama service. Cloud model names and non-loopback endpoints are not supported. If the selected option is No cleanup and no spoken instruction is added, the model is not called. App-specific defaults and manual selections can override the global default; see [Profiles](/docs/profiles/).
+
+## Apply changes
+
+```sh
+voicehatch config validate
+voicehatch config reload
+```
+
+Reload validates all files. Invalid configuration does not replace the previous settings, and active sessions keep their original configuration.

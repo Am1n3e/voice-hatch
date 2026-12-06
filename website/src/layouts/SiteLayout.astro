@@ -1,0 +1,45 @@
+---
+import { sitePath } from '../lib/site-path';
+import '../styles/site.css';
+import { sourceUrl } from '../lib/release';
+const { title = 'VoiceHatch — Give your keyboard and wallet a break.', description = 'Always-free, open-source voice dictation for macOS. Built on open-source technology and AI models. No subscriptions, analytics or cloud.' } = Astro.props;
+const path = Astro.url.pathname;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <meta name="description" content={description}/>
+    <meta name="theme-color" content="#fdfdfd"/>
+    <meta property="og:title" content={title}/>
+    <meta property="og:description" content={description}/>
+    <title>{title}</title>
+    <link rel="icon" type="image/svg+xml" href={sitePath('/voicehatch.svg')}/>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href={sitePath('/')} aria-label="VoiceHatch homepage">
+          <img src={sitePath('/voicehatch.svg')} width="40" height="40" alt=""/>VoiceHatch
+        </a>
+        <nav class="nav" aria-label="Main navigation">
+          <a href={sitePath('/docs/')} aria-current={path.startsWith(sitePath('/docs/')) ? 'page' : undefined}>Docs</a>
+          <a href={sourceUrl}>GitHub</a>
+          <a href={sitePath('/changelog/')} aria-current={path.startsWith(sitePath('/changelog/')) ? 'page' : undefined}>Changelog</a>
+          <a class="button button-primary small-button" href={sitePath('/download/')} aria-current={path.startsWith(sitePath('/download/')) ? 'page' : undefined}>Download</a>
+        </nav>
+      </div>
+    </header>
+    <main id="main-content"><slot /></main>
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <a class="brand" href={sitePath('/')}><img src={sitePath('/voicehatch.svg')} alt="" width="40" height="40"/>VoiceHatch</a>
+        <div class="footer-links">
+          <a href={sitePath('/download/')}>Download</a><a href={sitePath('/docs/')}>Documentation</a><a href={sourceUrl}>Source code</a><a href={sitePath('/changelog/')}>Changelog</a><a href={sitePath('/privacy/')}>Privacy</a>
+        </div>
+
+      </div>
+    </footer>
+  </body>
+</html>

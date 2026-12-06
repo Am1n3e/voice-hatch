@@ -2,7 +2,7 @@ import Combine
 import Foundation
 
 public enum SessionState: Equatable {
-    case idle, preparing, recording, loadingModel, transcribing, cleaning, ready(DeliveryOutcome), error(String)
+    case idle, awaitingAnswer, preparing, recording, loadingModel, transcribing, cleaning, ready(DeliveryOutcome), error(String)
     public var active: Bool {
         switch self {
         case .preparing, .recording, .loadingModel, .transcribing, .cleaning: return true
@@ -32,6 +32,11 @@ public final class SessionController: ObservableObject {
     @Published public private(set) var contextMessageCount: Int?
     @Published public private(set) var isRecordingInstruction = false
     @Published public private(set) var isMicrophonePaused = false
+    @Published public private(set) var activeQuestion: QueuedQuestion?
+    /// Retain the question identity through the brief delivery feedback even
+    /// after the answered request has been removed from the active queue.
+    @Published public private(set) var isQuestionSession = false
+    private var answerSubmitted = false
     private var interactiveTranscript: String?
     private var advanceToInstruction = false
     private var sessionSettings: Settings?
@@ -61,7 +66,7 @@ public final class SessionController: ObservableObject {
         return (state.active ? sessionSettings : settings)?.prompt(for: id)
     }
     public var canSelectProfile: Bool {
-        !isRecordingInstruction && state != .transcribing && state != .cleaning && !profileIDs.isEmpty
+        activeQuestion == nil && !isRecordingInstruction && state != .transcribing && state != .cleaning && !profileIDs.isEmpty
     }
 
     private let transcriber: StreamingTranscriber
@@ -70,6 +75,7 @@ public final class SessionController: ObservableObject {
     private let cleaner: TextCleaner
     private let contextProvider: CleanupContextProvider
     private let applicationName: @MainActor () -> String?
+    private let questionQueue: QuestionQueue?
     private var task: Task<Void, Never>?
     private var meterTask: Task<Void, Never>?
     private var sessionID = UUID()
@@ -77,6 +83,7 @@ public final class SessionController: ObservableObject {
     public init(transcriber: StreamingTranscriber, recorder: RecordingSource, output: TranscriptOutput,
                 cleaner: TextCleaner = OllamaCleaner(),
                 contextProvider: CleanupContextProvider? = nil,
+                questionQueue: QuestionQueue? = nil,
                 applicationName: @escaping @MainActor () -> String? = { nil }) {
         self.transcriber = transcriber
         self.recorder = recorder
@@ -84,6 +91,19 @@ public final class SessionController: ObservableObject {
         self.cleaner = cleaner
         self.contextProvider = contextProvider ?? NoCleanupContext()
         self.applicationName = applicationName
+        self.questionQueue = questionQueue
+    }
+
+    /// Opening a question does not start the microphone. Closing it leaves the
+    /// request pending, and only an explicit recording submission can answer it.
+    public func openQuestion(_ question: QueuedQuestion) {
+        guard !state.active, questionQueue != nil else { return }
+        cancel()
+        isQuestionSession = true
+        activeQuestion = question
+        sourceApplicationName = nil
+        lastError = nil
+        state = .awaitingAnswer
     }
 
     public func updateSettings(_ settings: Settings) {
@@ -112,9 +132,10 @@ public final class SessionController: ObservableObject {
         guard !state.active, let settings else { return }
         // The hotkey handler's first action: snapshot focus before any
         // widget, microphone permission prompt, or model loading.
-        let application = applicationName()
-        output.captureTarget()
+        let application = activeQuestion == nil ? applicationName() : nil
+        if activeQuestion == nil { output.captureTarget() }
         sourceApplicationName = application
+        isQuestionSession = activeQuestion != nil
         sessionSettings = settings
         sessionContext = nil
         contextMessageCount = nil
@@ -122,8 +143,10 @@ public final class SessionController: ObservableObject {
         advanceToInstruction = false
         isRecordingInstruction = false
         isMicrophonePaused = false
-        sessionProfileID = selectedProfileID
-            ?? settings.profile(forApplication: application) ?? settings.defaultProfileID
+        sessionProfileID = activeQuestion == nil
+            ? (selectedProfileID ?? settings.profile(forApplication: application) ?? settings.defaultProfileID)
+            : Settings.normalProfile
+        answerSubmitted = false
         // An idle menu choice is an explicit override for the next recording only.
         selectedProfileID = nil
         task?.cancel()
@@ -180,6 +203,25 @@ public final class SessionController: ObservableObject {
                         copyRaw(original, id: id)
                     } else {
                         finish(.error("No speech detected"), id: id)
+                    }
+                    return
+                }
+
+                // Agent answers are verbatim and isolated from ordinary output:
+                // no paste target, clipboard, app context or model cleanup.
+                if let question = activeQuestion {
+                    guard answerSubmitted else {
+                        finish(.error("Answer not submitted"), id: id)
+                        return
+                    }
+                    do {
+                        guard let questionQueue else { throw ConfigurationError("Question queue unavailable") }
+                        try questionQueue.answer(question, text: transcript)
+                        activeQuestion = nil
+                        finish(.ready(.answered), id: id)
+                    } catch {
+                        lastError = error.localizedDescription
+                        finish(.error("Answer not saved"), id: id)
                     }
                     return
                 }
@@ -252,6 +294,11 @@ public final class SessionController: ObservableObject {
                 let signal = recorder.hasSignal
                 recorder.cancel()
                 lastError = error.localizedDescription
+                if activeQuestion != nil {
+                    // A partial answer is never published or copied automatically.
+                    finish(.error("Answer recording failed"), id: id)
+                    return
+                }
                 if instruction, let original = interactiveTranscript {
                     // Never paste or copy a partial cleanup instruction.
                     copyRaw(original, id: id)
@@ -304,7 +351,15 @@ public final class SessionController: ObservableObject {
                 let duration = start.duration(to: clock.now).components
                 self.elapsed = previousElapsed + Double(duration.seconds) + Double(duration.attoseconds) / 1e18
                 self.levels = self.recorder.meter()
-                if self.elapsed >= Double(maxDuration) { self.stop(); return }
+                if self.elapsed >= Double(maxDuration) {
+                    if self.activeQuestion != nil {
+                        self.task?.cancel()
+                        self.recorder.cancel()
+                        self.lastError = "Recording limit reached. Try again."
+                        self.finish(.error("Recording limit reached"), id: id)
+                    } else { self.stop() }
+                    return
+                }
             }
         }
     }
@@ -332,13 +387,14 @@ public final class SessionController: ObservableObject {
     }
 
     public func stop() {
+        if activeQuestion != nil && state == .recording { answerSubmitted = true }
         finishRecording(addInstruction: false)
     }
 
     /// Request one additional spoken instruction for the selected profile.
     /// No cleanup uses the instruction alone.
     public func addInstruction() {
-        guard state == .recording, !isRecordingInstruction else { return }
+        guard activeQuestion == nil, state == .recording, !isRecordingInstruction else { return }
         finishRecording(addInstruction: true)
     }
 
@@ -360,6 +416,7 @@ public final class SessionController: ObservableObject {
 
     private func refreshContext() {
         sessionContext = nil
+        guard activeQuestion == nil else { contextMessageCount = nil; return }
         if let id = sessionProfileID, let policy = sessionSettings?.promptDefinition(for: id)?.context {
             sessionContext = contextProvider.capture(policy: policy, application: sourceApplicationName)
         }
@@ -387,7 +444,8 @@ public final class SessionController: ObservableObject {
             do { try await Task.sleep(nanoseconds: duration) } catch { return }
             guard let self, self.sessionID == id else { return }
             self.contextMessageCount = nil
-            self.state = .idle
+            self.state = self.activeQuestion == nil ? .idle : .awaitingAnswer
+            if self.activeQuestion == nil { self.isQuestionSession = false }
         }
     }
 
@@ -408,6 +466,9 @@ public final class SessionController: ObservableObject {
         advanceToInstruction = false
         isRecordingInstruction = false
         isMicrophonePaused = false
+        activeQuestion = nil
+        answerSubmitted = false
         state = .idle
+        isQuestionSession = false
     }
 }

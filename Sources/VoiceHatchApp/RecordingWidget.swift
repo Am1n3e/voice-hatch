@@ -32,8 +32,13 @@ private enum WidgetLayout {
         menuHeaderHeight + menuRowsHeight(count) + menuPadding * 2
     }
 
-    static func height(menuOpen: Bool, count: Int) -> CGFloat {
-        barHeight + (menuOpen ? gap + menuHeight(count) : 0)
+    static func questionHeight(_ question: QueuedQuestion) -> CGFloat {
+        question.context.isEmpty && question.question.count < 150 ? 108 : 240
+    }
+
+    static func height(menuOpen: Bool, count: Int, question: QueuedQuestion? = nil) -> CGFloat {
+        if let question { return barHeight + gap + questionHeight(question) }
+        return barHeight + (menuOpen ? gap + menuHeight(count) : 0)
     }
 }
 
@@ -124,13 +129,22 @@ final class RecordingWidget {
         layout(menuOpen: presentation.menuOpen)
     }
 
+    /// A menu selection is an explicit request to reveal the question. Make
+    /// the already laid-out panel frontmost after the menu has been dismissed.
+    func presentQuestion() {
+        guard controller.state == .awaitingAnswer, controller.activeQuestion != nil else { return }
+        update(state: .awaitingAnswer)
+        panel.orderFrontRegardless()
+    }
+
     private func layout(menuOpen: Bool) {
         guard currentState != .idle else {
             panel.orderOut(nil)
             return
         }
         let open = menuOpen && currentState == .recording
-        let desiredHeight = WidgetLayout.height(menuOpen: open, count: controller.profileOptions.count)
+        let desiredHeight = WidgetLayout.height(menuOpen: open, count: controller.profileOptions.count,
+                                                question: controller.activeQuestion)
         if !panel.isVisible || panel.frame.height != desiredHeight {
             let location = NSEvent.mouseLocation
             let screen = (panel.isVisible ? panel.screen : nil)
@@ -236,18 +250,20 @@ private struct WidgetView: View {
     private let menuColor = Color(red: 0.137, green: 0.149, blue: 0.172)
 
     private var menuVisible: Bool {
-        presentation.menuOpen && controller.state == .recording && !controller.isRecordingInstruction
+        controller.activeQuestion == nil && presentation.menuOpen && controller.state == .recording && !controller.isRecordingInstruction
     }
 
     var body: some View {
         VStack(spacing: WidgetLayout.gap) {
             if controller.state != .idle {
                 bar
-                if menuVisible { profileMenu }
+                if let question = controller.activeQuestion { questionPanel(question) }
+                else if menuVisible { profileMenu }
             }
         }
         .frame(width: WidgetLayout.width,
-               height: WidgetLayout.height(menuOpen: menuVisible, count: controller.profileOptions.count),
+               height: WidgetLayout.height(menuOpen: menuVisible, count: controller.profileOptions.count,
+                                           question: controller.activeQuestion),
                alignment: .top)
         .foregroundStyle(.white)
         .preferredColorScheme(.dark)
@@ -255,7 +271,14 @@ private struct WidgetView: View {
 
     private var bar: some View {
         HStack(spacing: 6) {
-            if controller.state == .recording && !controller.isRecordingInstruction {
+            if controller.isQuestionSession || controller.state == .ready(.answered) {
+                HStack(spacing: 4) {
+                    Image(systemName: "questionmark.bubble").font(.system(size: 11, weight: .medium))
+                    Text("Question").font(.system(size: 11, weight: .semibold))
+                }
+                .foregroundStyle(.white.opacity(0.93))
+                .fixedSize()
+            } else if controller.state == .recording && !controller.isRecordingInstruction {
                 profilePicker
             } else {
                 sourceApp
@@ -275,8 +298,16 @@ private struct WidgetView: View {
                         .accessibilityLabel("Recording cleanup instruction")
                 }
                 submissionControls
+            } else if controller.state == .awaitingAnswer, let question = controller.activeQuestion {
+                Text(question.question)
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.7))
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                recordAnswerButton
             } else {
                 status.frame(maxWidth: .infinity, alignment: .leading)
+                if case .error = controller.state, controller.activeQuestion != nil { recordAnswerButton }
             }
             iconButton("xmark", label: controller.state.active ? "Cancel" : "Dismiss",
                        foreground: .white.opacity(0.6)) { controller.cancel() }
@@ -292,6 +323,76 @@ private struct WidgetView: View {
                         .strokeBorder(.white.opacity(0.16), lineWidth: 1)
                 }
         }
+    }
+
+    private var recordAnswerButton: some View {
+        submissionButton("mic.fill", label: "Record answer", detail: "Start recording your answer") {
+            controller.start()
+        }
+        .background(mint.opacity(0.13), in: RoundedRectangle(cornerRadius: 6))
+        .disabled(controller.settings == nil)
+    }
+
+    private func questionPanel(_ question: QueuedQuestion) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 7) {
+                Text("Agent question")
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.48))
+                Rectangle().fill(.white.opacity(0.1)).frame(height: 1)
+            }
+            .padding(.horizontal, 8)
+            .frame(height: WidgetLayout.menuHeaderHeight)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 9) {
+                    Text(verbatim: question.question)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(.white.opacity(0.96))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if case .error = controller.state, let message = controller.lastError {
+                        Text(message)
+                            .font(.system(size: 10, weight: .medium))
+                            .foregroundStyle(accent)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    if !question.context.isEmpty {
+                        Text("Context")
+                            .font(.system(size: 10, weight: .medium))
+                            .foregroundStyle(.white.opacity(0.5))
+                        // Preserve the supplied Markdown exactly. No remote
+                        // images, links, or embedded content are executed.
+                        Text(verbatim: question.context)
+                            .font(.system(size: 11))
+                            .foregroundStyle(.white.opacity(0.77))
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .padding(.horizontal, 8)
+                .padding(.vertical, 5)
+            }
+            Rectangle().fill(.white.opacity(0.1)).frame(height: 1)
+            HStack(spacing: 5) {
+                Image(systemName: "doc.text").font(.system(size: 10))
+                Text(question.answerURL.path)
+                    .font(.system(size: 9.5, design: .monospaced))
+                    .lineLimit(1).truncationMode(.middle)
+                Spacer(minLength: 0)
+            }
+            .foregroundStyle(.white.opacity(0.5))
+            .padding(.horizontal, 8)
+            .frame(height: 21)
+            .help("Answer will be saved to \(question.answerURL.path)")
+        }
+        .padding(WidgetLayout.menuPadding)
+        .frame(width: WidgetLayout.width, height: WidgetLayout.questionHeight(question), alignment: .top)
+        .background {
+            RoundedRectangle(cornerRadius: 8).fill(menuColor)
+                .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(.white.opacity(0.13), lineWidth: 1) }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Question and context")
     }
 
     // Measure only the app/profile labels so their frames remain compact.
@@ -485,6 +586,8 @@ private struct WidgetView: View {
             progress(title: "Cleaning…", icon: "sparkles")
         case .ready(let outcome):
             switch outcome {
+            case .answered:
+                feedback(title: "Answered", icon: "checkmark", tint: mint)
             case .pasted:
                 feedback(title: "Pasted", icon: "checkmark", tint: mint)
             case .copiedPartial:
@@ -498,7 +601,7 @@ private struct WidgetView: View {
             }
         case let .error(message):
             feedback(title: message, icon: "exclamationmark", tint: accent)
-        case .idle, .recording:
+        case .idle, .awaitingAnswer, .recording:
             EmptyView()
         }
     }
@@ -557,10 +660,10 @@ private struct WidgetView: View {
 
     private var submissionControls: some View {
         HStack(spacing: 0) {
-            submissionButton("arrow.up", label: "Submit", detail: controller.isRecordingInstruction ? "Apply your instruction and deliver the text" : "Deliver text using the selected profile") {
+            submissionButton("arrow.up", label: controller.activeQuestion == nil ? "Submit" : "Submit answer", detail: controller.activeQuestion != nil ? "Write your answer to its Markdown file" : (controller.isRecordingInstruction ? "Apply your instruction and deliver the text" : "Deliver text using the selected profile")) {
                 controller.stop()
             }
-            if !controller.isRecordingInstruction {
+            if controller.activeQuestion == nil && !controller.isRecordingInstruction {
                 Rectangle().fill(mint.opacity(0.25)).frame(width: 1, height: 13)
                 submissionButton("text.badge.plus", label: "Submit with instruction", detail: "Record a follow-up cleanup prompt") {
                     controller.addInstruction()

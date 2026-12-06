@@ -1,11 +1,11 @@
 ---
 title: CLI reference
-description: Initialize profile files, validate configuration and reload VoiceHatch.
+description: Manage configuration and submit questions for the user to answer.
 ---
 import { Code } from '@astrojs/starlight/components';
 import { cliHelp } from '../../../lib/defaults';
 
-VoiceHatch includes a configuration-only command-line tool. It does not initiate dictation, record audio or call a model.
+VoiceHatch includes a command-line tool for configuration and question submission. The CLI itself does not initiate dictation, record audio, or call a model.
 
 ## Installation
 
@@ -51,3 +51,7 @@ Validates the files, requests reload from the running application and waits for 
 ## Workflow
 
 Initialize a profile, edit the resulting YAML, validate it, and then reload. This is also the recommended workflow for agents editing configuration files on your behalf.
+
+### Ask a question
+
+`voicehatch ask question.md [--output answer.md]` validates a Markdown question, queues it and immediately returns the expected answer file path. See [Agent questions](/docs/questions/) for the file format, output guarantees and user interaction.

@@ -14,6 +14,8 @@ import SiteLayout from '../layouts/SiteLayout.astro';
     <p>Accessibility permission enables safe automatic paste and optional Slack thread context. When configured, only the relevant visible thread messages are collected in bounded form and passed as reference data to local cleanup. VoiceHatch does not inspect unrelated channels or the contents of the destination text field.</p>
     <h2>Clipboard &amp; configuration</h2>
     <p>The result is written to the macOS clipboard before a paste attempt. Your YAML files remain in the configured home directory. Access to the clipboard and files is governed by your operating system.</p>
+    <h2>Agent questions</h2>
+    <p>CLI-submitted questions and their context are stored in a local persistent queue. Opening a question never starts the microphone. Only an explicit answer submission writes the requested Markdown file; agent answers do not use the clipboard or Ollama. The question panel displays the supplied context without executing embedded content.</p>
     <p><a href="/docs/context/">Read the context documentation</a> · <a href="/docs/troubleshooting/">Manage permissions</a></p>
   </section>
 </SiteLayout>

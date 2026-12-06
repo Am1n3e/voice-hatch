@@ -11,3 +11,4 @@ Initial VoiceHatch development release.
 - Optional Slack thread context and spoken cleanup instructions.
 - Microphone pause and resume.
 - Configuration CLI: initialize profiles, validate and reload.
+- Queue agent questions from Markdown files and atomically save spoken answers to the requested paths.

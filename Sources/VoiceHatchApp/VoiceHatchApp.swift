@@ -19,12 +19,15 @@ enum VoiceHatchApp {
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let outputEnvironment = MacTextOutput()
     private let sourcePresentation = SourceApplicationPresentation()
+    private let questionQueue = QuestionQueue()
+    private var pendingQuestions: [QueuedQuestion] = []
     private lazy var safeOutput = SafeTranscriptOutput(environment: outputEnvironment)
     private lazy var controller = SessionController(
         transcriber: FluidTranscriber(),
         recorder: MicrophoneRecorder(),
         output: safeOutput,
         contextProvider: SlackThreadContextProvider(output: safeOutput, environment: outputEnvironment),
+        questionQueue: questionQueue,
         applicationName: { [presentation = sourcePresentation] in presentation.captureName() }
     )
     private let store = ConfigurationStore()
@@ -35,6 +38,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var observation: AnyCancellable?
     private var shortcut: Shortcut?
     private var configError: String?
+    private var menuTracking = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
@@ -55,21 +59,47 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             self, selector: #selector(reloadFromCLI(_:)), name: ConfigurationReload.request,
             object: nil, suspensionBehavior: .deliverImmediately
         )
+        DistributedNotificationCenter.default().addObserver(
+            self, selector: #selector(questionsChanged(_:)), name: QuestionQueue.changed,
+            object: nil, suspensionBehavior: .deliverImmediately
+        )
+        refreshQuestions()
         observation = controller.$state.sink { [weak self] state in
             guard let self else { return }
+            if state == .ready(.answered) { self.refreshQuestions() }
             self.updateStatusIcon(state)
             self.widget?.update(state: state)
         }
         rebuildMenu()
     }
 
-    func menuWillOpen(_ menu: NSMenu) { rebuildMenu() }
+    func menuWillOpen(_ menu: NSMenu) {
+        // Changing the status-item width or image during NSMenu tracking can
+        // dismiss the menu before the selected item's action is delivered.
+        menuTracking = true
+        refreshQuestions()
+        rebuildMenu()
+    }
+
+    func menuDidClose(_ menu: NSMenu) {
+        menuTracking = false
+        updateStatusIcon(controller.state)
+    }
+
+    @objc private func questionsChanged(_ notification: Notification) { refreshQuestions() }
+
+    private func refreshQuestions() {
+        if let questions = try? questionQueue.pending() { pendingQuestions = questions }
+        updateStatusIcon(controller.state)
+    }
 
     private func updateStatusIcon(_ state: SessionState) {
+        guard !menuTracking else { return }
         let symbol: String
         let description: String
         switch state {
         case .idle: symbol = configError == nil ? "waveform" : "exclamationmark.circle"; description = "VoiceHatch — ready"
+        case .awaitingAnswer: symbol = "questionmark.bubble"; description = "VoiceHatch — question open"
         case .preparing: symbol = "mic"; description = "VoiceHatch — starting microphone"
         case .recording: symbol = "mic.fill"; description = "VoiceHatch — live transcription"
         case .loadingModel: symbol = "arrow.down.circle"; description = "VoiceHatch — preparing local speech model"
@@ -77,21 +107,40 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case .cleaning: symbol = "sparkles"; description = "VoiceHatch — cleaning"
         case .ready(let result):
             symbol = "checkmark.circle"
-            description = result == .pasted ? "VoiceHatch — pasted" : "VoiceHatch — copied"
+            description = result == .answered ? "VoiceHatch — answered" : (result == .pasted ? "VoiceHatch — pasted" : "VoiceHatch — copied")
         case .error: symbol = "exclamationmark.circle"; description = "VoiceHatch — error"
         }
         let image = state == .idle && configError == nil
             ? MenuBarIcon.idle(accessibilityDescription: description)
             : NSImage(systemSymbolName: symbol, accessibilityDescription: description)
         image?.isTemplate = true
-        statusItem?.button?.image = image
-        statusItem?.button?.toolTip = description
-        statusItem?.button?.setAccessibilityLabel(description)
+        let count = pendingQuestions.count
+        statusItem?.length = count == 0 ? NSStatusItem.squareLength : NSStatusItem.variableLength
+        let status = count == 0 ? description : "\(description), \(count) pending \(count == 1 ? "question" : "questions")"
+        statusItem?.button?.title = ""
+        statusItem?.button?.imagePosition = .imageOnly
+        statusItem?.button?.image = image.map { MenuBarIcon.withPendingCount($0, count: count, accessibilityDescription: status) }
+        statusItem?.button?.toolTip = status
+        statusItem?.button?.setAccessibilityLabel(status)
     }
 
     private func rebuildMenu() {
         menu.removeAllItems()
         menu.autoenablesItems = false
+
+        if !pendingQuestions.isEmpty {
+            add("Pending questions (\(pendingQuestions.count))", enabled: false)
+            for question in pendingQuestions {
+                let title = question.question.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+                let label = title.count > 84 ? String(title.prefix(81)) + "…" : title
+                let item = NSMenuItem(title: label, action: #selector(openQuestion(_:)), keyEquivalent: "")
+                item.target = self
+                item.representedObject = question.id.uuidString
+                item.isEnabled = !controller.state.active
+                menu.addItem(item)
+            }
+            menu.addItem(.separator())
+        }
 
         // The widget already shows recording status, app and profile. Only
         // surface actionable failures here rather than duplicating that UI.
@@ -111,14 +160,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
 
         if controller.state == .recording || !controller.state.active {
-            let label = controller.state == .recording
-                ? (controller.isRecordingInstruction ? "Submit Instruction" : "Submit Dictation")
-                : "Start Dictation"
+            let label: String
+            if controller.activeQuestion != nil { label = controller.state == .recording ? "Submit Answer" : "Record Answer" }
+            else { label = controller.state == .recording ? (controller.isRecordingInstruction ? "Submit Instruction" : "Submit Dictation") : "Start Dictation" }
             let title = shortcut.map { "\(label)    \($0.display)" } ?? label
             add(title, action: #selector(toggle), enabled: controller.settings != nil)
         }
-        if controller.state.active {
-            add("Cancel", action: #selector(cancel))
+        if controller.state.active || controller.activeQuestion != nil {
+            add(controller.state.active ? "Cancel" : "Close Question", action: #selector(cancel))
         }
         if controller.lastResult != nil {
             add("Copy Last Result", action: #selector(copyLast))
@@ -141,6 +190,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc private func toggle() { controller.toggle() }
+    @objc private func openQuestion(_ item: NSMenuItem) {
+        guard let id = item.representedObject as? String, let uuid = UUID(uuidString: id),
+              !controller.state.active else { return }
+        guard pendingQuestions.contains(where: { $0.id == uuid }) else { return }
+
+        // Let the menu finish tracking before ordering a nonactivating panel
+        // forward. Opening it inside the menu action can leave it behind the
+        // menu's teardown animation or immediately order it out again.
+        menu.cancelTracking()
+        DispatchQueue.main.async { [weak self] in
+            guard let self, !self.controller.state.active else { return }
+            self.refreshQuestions()
+            guard let question = self.pendingQuestions.first(where: { $0.id == uuid }) else { return }
+            self.controller.openQuestion(question)
+            self.widget?.presentQuestion()
+        }
+    }
     @objc private func cancel() { controller.cancel() }
     @objc private func copyLast() {
         guard let result = controller.lastResult else { return }

@@ -5,6 +5,7 @@ public enum DeliveryOutcome: Equatable {
     case copied
     case copiedPartial
     case copiedRaw
+    case answered
 }
 
 /// Captures the original editable target before recording and delivers only the

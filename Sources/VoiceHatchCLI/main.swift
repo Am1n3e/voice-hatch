@@ -7,10 +7,12 @@ Usage:
   voicehatch profile init <name> [--app <application>]
   voicehatch config validate
   voicehatch config reload
+  voicehatch ask <question.md> [--output <answer.md>]
 
 Uses ~/.config/voicehatch or VOICEHATCH_CONFIG_DIR.
 Profile init creates a YAML template without overwriting existing profiles.
 Config reload validates all files and waits for confirmation from the running app.
+Ask queues a Markdown question and prints the absolute expected answer path.
 """
 
 private struct UsageError: LocalizedError {
@@ -65,6 +67,16 @@ private func run(_ args: [String]) throws {
         print("Valid configuration: \(settings.profiles.count) profiles, \(count) prompts.")
     } else if args == ["config", "reload"] {
         try reload(store)
+    } else if args.first == "ask" {
+        guard args.count == 2 || (args.count == 4 && args[2] == "--output") else {
+            throw UsageError("Expected ask <question.md> [--output <answer.md>]")
+        }
+        let question = try QuestionQueue().enqueue(
+            markdown: URL(fileURLWithPath: args[1]),
+            output: args.count == 4 ? URL(fileURLWithPath: args[3]) : nil
+        )
+        DistributedNotificationCenter.default().postNotificationName(QuestionQueue.changed, object: nil, deliverImmediately: true)
+        print(question.answerURL.path)
     } else if args.starts(with: ["profile", "init"]) {
         guard args.count == 3 || (args.count == 5 && args[3] == "--app") else {
             throw UsageError("Expected profile init <name> [--app <application>]")

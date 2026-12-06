@@ -4,6 +4,33 @@ import AppKit
 /// status item. A template image adapts to both light and dark menu bars.
 @MainActor
 enum MenuBarIcon {
+    /// Draw the count as a compact subscript within the template image so
+    /// AppKit doesn't add a separate full-height status-item title.
+    static func withPendingCount(_ base: NSImage, count: Int, accessibilityDescription: String) -> NSImage {
+        guard count > 0 else { return base }
+        let label = String(count) as NSString
+        let attributes: [NSAttributedString.Key: Any] = [
+            .font: NSFont.monospacedDigitSystemFont(ofSize: 9, weight: .semibold),
+            .foregroundColor: NSColor.black,
+        ]
+        let labelSize = label.size(withAttributes: attributes)
+        let iconSize: CGFloat = 18
+        let countX: CGFloat = 17
+        let size = NSSize(width: countX + ceil(labelSize.width) + 1, height: iconSize)
+        let image = NSImage(size: size, flipped: false) { _ in
+            let scale = min(1, iconSize / max(base.size.width, base.size.height))
+            let width = base.size.width * scale, height = base.size.height * scale
+            base.draw(in: NSRect(x: (iconSize - width) / 2, y: (iconSize - height) / 2,
+                                 width: width, height: height),
+                      from: .zero, operation: .sourceOver, fraction: 1)
+            label.draw(at: NSPoint(x: countX, y: 0), withAttributes: attributes)
+            return true
+        }
+        image.isTemplate = true
+        image.accessibilityDescription = accessibilityDescription
+        return image
+    }
+
     static func idle(accessibilityDescription: String) -> NSImage {
         let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { _ in
             NSColor.black.setStroke()

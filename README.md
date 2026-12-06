@@ -1,6 +1,6 @@
 # VoiceHatch
 
-A local-first macOS dictation application with streaming English recognition, optional Ollama cleanup, YAML profiles, and a configuration CLI.
+A local-first macOS dictation application with streaming English recognition, optional Ollama cleanup, YAML profiles, and a CLI for configuration and agent questions.
 
 See [DESIGN.md](DESIGN.md) for the long-term design, [PHASE_1.md](PHASE_1.md) for the implementation specification, and [CHANGELOG.md](CHANGELOG.md) for release notes.
 

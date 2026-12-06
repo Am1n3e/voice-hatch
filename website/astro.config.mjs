@@ -23,6 +23,7 @@ export default defineConfig({
           { label: 'Profiles', slug: 'docs/profiles' },
           { label: 'Conversation context', slug: 'docs/context' },
           { label: 'CLI reference', slug: 'docs/cli' },
+          { label: 'Agent questions', slug: 'docs/questions' },
         ] },
         { label: 'Help', items: [
           { label: 'Troubleshooting', slug: 'docs/troubleshooting' },

@@ -741,7 +741,97 @@ struct VoiceHatchChecks {
         try expect(!FileManager.default.fileExists(atPath: cliDirectory.appendingPathComponent("profiles/new.yaml").path), "Invalid config remains untouched")
         print("PASS: read-only config validation and safe profile initialization")
 
-        print("All 37 checks passed.")
+        let queue = QuestionQueue(directory: directory.appendingPathComponent("questions", isDirectory: true))
+        let questionInput = directory.appendingPathComponent("question.md")
+        let markdown = "---\nversion: 1\nquestion: Which approach should we use?\n---\n\n## Context\nUse the existing service.\n"
+        try "No front matter".write(to: questionInput, atomically: true, encoding: .utf8)
+        try expectError({ _ = try queue.enqueue(markdown: questionInput) }, "Missing front matter rejected")
+        try expect(!FileManager.default.fileExists(atPath: queue.directory.path), "Invalid question creates no queue")
+        try markdown.replacingOccurrences(of: "version: 1", with: "version: 2").write(to: questionInput, atomically: true, encoding: .utf8)
+        try expectError({ _ = try queue.enqueue(markdown: questionInput) }, "Unsupported version rejected")
+        try markdown.write(to: questionInput, atomically: true, encoding: .utf8)
+        let question = try queue.enqueue(markdown: questionInput)
+        try expect(try queue.pending() == [question], "Question survives disk reload")
+        try expect(question.context == "## Context\nUse the existing service.", "Markdown context preserved")
+        try expect(!FileManager.default.fileExists(atPath: question.answerURL.path), "Enqueue never creates answer")
+        try "Different source".write(to: questionInput, atomically: true, encoding: .utf8)
+        try expect(try queue.pending() == [question], "Queued question is an immutable snapshot")
+        try markdown.write(to: questionInput, atomically: true, encoding: .utf8)
+        let custom = directory.appendingPathComponent("custom-answer.md")
+        let otherQuestion = try queue.enqueue(markdown: questionInput, output: custom)
+        try expect(otherQuestion.answerURL.path == custom.resolvingSymlinksInPath().path, "Explicit answer path resolved")
+        try expectError({ _ = try queue.enqueue(markdown: questionInput, output: custom) }, "Pending destination reserved")
+        if (try directory.resourceValues(forKeys: [.volumeSupportsCaseSensitiveNamesKey])).volumeSupportsCaseSensitiveNames == false {
+            try expectError({ _ = try queue.enqueue(markdown: questionInput, output: directory.appendingPathComponent("CUSTOM-ANSWER.MD")) }, "Case-insensitive destination aliases are reserved")
+        }
+        try expectError({ _ = try queue.enqueue(markdown: questionInput, output: directory.appendingPathComponent("missing/answer.md")) }, "Missing destination directory rejected")
+        try expectError({ _ = try queue.enqueue(markdown: questionInput, output: questionInput) }, "Existing source cannot be overwritten")
+        let dangling = directory.appendingPathComponent("dangling.md")
+        try FileManager.default.createSymbolicLink(at: dangling, withDestinationURL: directory.appendingPathComponent("not-there"))
+        try expectError({ _ = try queue.enqueue(markdown: questionInput, output: dangling) }, "Existing dangling symlink is not overwritten")
+        print("PASS: Markdown validation, persistent queue, explicit output and destination reservation")
+
+        try "Unrelated existing file".write(to: custom, atomically: true, encoding: .utf8)
+        try expectError({ try queue.answer(otherQuestion, text: "User answer") }, "A file created after enqueue is not overwritten")
+        try expect(try String(contentsOf: custom, encoding: .utf8) == "Unrelated existing file", "Existing output remains unchanged")
+        try expect(try queue.pending().contains(otherQuestion), "An unrelated file is not considered an answer")
+        try FileManager.default.removeItem(at: custom)
+        try queue.answer(otherQuestion, text: "Use OAuth.")
+        try expect(try String(contentsOf: custom, encoding: .utf8) == "Use OAuth.\n", "Completed external answer is complete Markdown")
+        try expectError({ try queue.answer(otherQuestion, text: "Overwrite") }, "Answer cannot be submitted twice")
+        try expect(try queue.pending() == [question], "Answer publication removes pending question")
+        let marker = queue.directory.appendingPathComponent(otherQuestion.id.uuidString.lowercased()).appendingPathComponent("completed")
+        try FileManager.default.removeItem(at: marker)
+        try expect(try queue.pending() == [question], "Durable receipt recovers publication after an interruption")
+        print("PASS: atomic no-clobber publication, collision recovery and completion receipt")
+
+        let questionRecorder = FakeRecorder()
+        let questionOutputEnv = FakeOutputEnvironment(focused: "editor")
+        let questionOutput = SafeTranscriptOutput(environment: questionOutputEnv)
+        let questionCleaner = FakeCleaner()
+        let answerSession = SessionController(transcriber: FakeTranscriber(), recorder: questionRecorder, output: questionOutput,
+                                              cleaner: questionCleaner, questionQueue: queue)
+        answerSession.updateSettings(fresh)
+        answerSession.openQuestion(question)
+        try expect(answerSession.state == .awaitingAnswer && answerSession.isQuestionSession && !questionRecorder.started && questionOutput.capturedTarget == nil, "Opening a question does not activate microphone or capture paste target")
+        answerSession.start()
+        try await waitUntil { answerSession.state == .recording }
+        try expect(answerSession.currentProfileID == Settings.normalProfile && !answerSession.canSelectProfile, "Answer is verbatim, without context cleanup")
+        try questionRecorder.emit()
+        answerSession.cancel()
+        try expect(try queue.pending() == [question], "Canceled answer remains pending")
+        try expect(!FileManager.default.fileExists(atPath: question.answerURL.path), "Cancel creates no answer file")
+        answerSession.openQuestion(question)
+        answerSession.start()
+        try await waitUntil { answerSession.state == .recording }
+        try questionRecorder.emit()
+        answerSession.stop()
+        try await waitUntil { answerSession.state == .ready(.answered) }
+        try expect(answerSession.isQuestionSession && answerSession.activeQuestion == nil, "Answer feedback retains question identity without retaining the answered request")
+        try expect(try String(contentsOf: question.answerURL, encoding: .utf8) == "Hello streaming world.\n", "Explicit submission writes answer")
+        try expect(questionOutputEnv.clipboard == "previous clipboard" && questionOutputEnv.pasted.isEmpty && questionCleaner.prompts.isEmpty, "Agent answer never touches clipboard, paste or cleanup")
+        try expect(try queue.pending().isEmpty, "Answered question removed from queue")
+        answerSession.cancel()
+        try expect(!answerSession.isQuestionSession, "Closing answer feedback clears question identity")
+        print("PASS: explicit spoken question answer, cancellation and separate output routing")
+
+        let interrupted = try queue.enqueue(markdown: questionInput)
+        let interruptedRecorder = FakeRecorder()
+        let interruptedEnv = FakeOutputEnvironment()
+        let interruptedSession = SessionController(transcriber: PartialFailureTranscriber(), recorder: interruptedRecorder,
+                                                   output: SafeTranscriptOutput(environment: interruptedEnv), questionQueue: queue)
+        interruptedSession.updateSettings(fresh)
+        interruptedSession.openQuestion(interrupted)
+        interruptedSession.start()
+        try await waitUntil { interruptedSession.state == .recording }
+        try interruptedRecorder.emit()
+        try await waitUntil { if case .error = interruptedSession.state { return true }; return false }
+        try expect(try queue.pending().contains(interrupted), "Recognition failure leaves question pending")
+        try expect(!FileManager.default.fileExists(atPath: interrupted.answerURL.path) && interruptedEnv.clipboard == "previous clipboard", "No partial answer publication or clipboard leak")
+        interruptedSession.cancel()
+        print("PASS: partial question recognition never publishes an answer")
+
+        print("All 41 checks passed.")
     }
 
     @MainActor

@@ -1,7 +1,7 @@
 ---
 import { sitePath } from '../lib/site-path';
 import SiteLayout from '../layouts/SiteLayout.astro';
-import { architecture, minimumMacOS, version, dmgUrl, sha256 } from '../lib/release';
+import { architecture, minimumMacOS, version, dmgUrl, dmgIsPreview, sha256, sourceUrl } from '../lib/release';
 ---
 <SiteLayout title="Download VoiceHatch">
   <section class="container page narrow">
@@ -10,9 +10,10 @@ import { architecture, minimumMacOS, version, dmgUrl, sha256 } from '../lib/rele
     <p>Always free and open-source. A lightweight menu bar app for on-device English dictation and optional local AI cleanup, with no accounts or license keys.</p>
     <div class="download-card">
       <img src={sitePath('/voicehatch.svg')} width="80" height="80" alt="VoiceHatch icon"/>
-      <div><h2>VoiceHatch {version}</h2><p>{architecture} · macOS {minimumMacOS} or later</p><p>Disk image (.dmg)</p></div>
-      {dmgUrl ? <a href={dmgUrl} class="button button-primary">Download DMG</a> : <span class="button" aria-disabled="true">Not yet published</span>}
+      <div><h2>VoiceHatch {version}</h2><p>{architecture} · macOS {minimumMacOS} or later</p><p>{dmgIsPreview ? 'Development preview (.dmg)' : 'Disk image (.dmg)'}</p></div>
+      {dmgUrl ? <a href={dmgUrl} class="button button-primary">{dmgIsPreview ? 'Download preview' : 'Download DMG'}</a> : <span class="button" aria-disabled="true">Not yet published</span>}
     </div>
+    {dmgIsPreview && <div class="notice"><strong>Development preview — not notarized.</strong> This build is ad-hoc signed, not signed with an Apple Developer ID. macOS may prevent it from opening. You can <a href={sitePath('/docs/getting-started/#build-from-source')}>build from source</a> or wait for a notarized release.</div>}
     {dmgUrl ? <p class="checksum">SHA-256: {sha256}</p> : <div class="notice">The public DMG is not available yet. This page will link to the signed, notarized release when it is published.</div>}
     <h2>Install in three steps</h2>
     <ol>
@@ -21,6 +22,6 @@ import { architecture, minimumMacOS, version, dmgUrl, sha256 } from '../lib/rele
       <li>Open VoiceHatch and grant microphone access when you first record.</li>
     </ol>
     <p>For automatic text insertion, enable Accessibility access. For cleanup profiles, set up a local Ollama installation.</p>
-    <div class="actions"><a href={sitePath('/docs/getting-started/')} class="button button-secondary">Installation guide</a><a href={sitePath('/changelog/')} class="text-link">Release notes</a></div>
+    <div class="actions"><a href={sitePath('/docs/getting-started/')} class="button button-secondary">Installation guide</a><a href={sitePath('/changelog/')} class="text-link">Release notes</a><a href={sourceUrl + '/releases'} class="text-link">GitHub releases</a></div>
   </section>
 </SiteLayout>

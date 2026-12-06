@@ -7,7 +7,7 @@ build_number="$(plutil -extract build raw -o - release.json)"
 minimum_macos="$(plutil -extract minimumMacOS raw -o - release.json)"
 swift build -c "$configuration"
 bin_dir="$(swift build -c "$configuration" --show-bin-path)"
-app_dir="$PWD/.build-app/VoiceHatch.app"
+app_dir="${VOICEHATCH_APP_DIR:-$PWD/.build-app/VoiceHatch.app}"
 mkdir -p "$app_dir/Contents/MacOS" "$app_dir/Contents/Resources" "$app_dir/Contents/Helpers"
 cp "$bin_dir/VoiceHatch" "$app_dir/Contents/MacOS/VoiceHatch"
 cp "$bin_dir/VoiceHatchCLI" "$app_dir/Contents/Helpers/voicehatch"
@@ -36,6 +36,14 @@ trap 'rm -rf "$icon_work"' EXIT
 mkdir -p "$icon_work/VoiceHatch.iconset"
 swift scripts/generate-icon.swift "$icon_work/VoiceHatch.iconset"
 iconutil -c icns "$icon_work/VoiceHatch.iconset" -o "$app_dir/Contents/Resources/VoiceHatch.icns"
+# Include the license notices for the statically linked dependencies.
+license_dir="$app_dir/Contents/Resources/Licenses"
+mkdir -p "$license_dir"
+cp .build/checkouts/Yams/LICENSE "$license_dir/Yams-LICENSE.txt"
+cp licenses/LibYAML-LICENSE.txt "$license_dir/"
+cp .build/checkouts/FluidAudio/LICENSE "$license_dir/FluidAudio-LICENSE.txt"
+cp .build/checkouts/FluidAudio/ThirdPartyLicenses/* "$license_dir/"
 # Ad-hoc signing is sufficient for a local development bundle.
+codesign --force --sign - "$app_dir/Contents/Helpers/voicehatch" >/dev/null
 codesign --force --sign - "$app_dir" >/dev/null
 echo "$app_dir"

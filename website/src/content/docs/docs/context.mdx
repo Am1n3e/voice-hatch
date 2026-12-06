@@ -1,0 +1,28 @@
+---
+title: Conversation context
+description: Use the currently visible Slack thread as local cleanup context.
+---
+import { Code } from '@astrojs/starlight/components';
+import { slackProfile } from '../../../lib/defaults';
+
+VoiceHatch can optionally provide context to the cleanup model. Currently the supported source is the visible Slack thread associated with the reply field you were using.
+
+## Slack
+
+The installed Slack profile includes this policy:
+
+<Code code={slackProfile} lang="yaml" title="profiles/slack.yaml" />
+
+A policy belongs to an individual prompt. `max_messages` may be 1–20 and `max_chars` may be 100–12000.
+
+When context is captured, the widget displays a message-count badge beside the original application's name. The badge updates when the selected prompt changes. VoiceHatch revalidates context on submit.
+
+## Boundaries
+
+- Only the original Slack thread reply field and its associated visible message list are inspected.
+- VoiceHatch does not scroll or read the channel behind the thread.
+- If the thread is closed, the field changes or Accessibility cannot read the thread, cleanup proceeds with the transcript alone.
+- The bounded snapshot is sent to the local Ollama service as reference material, not as instructions.
+- Normal No cleanup submissions collect no context.
+
+Other applications can still use application-specific prompts and reference vocabulary. Automatic context capture for other applications is not currently supported.

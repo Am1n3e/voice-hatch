@@ -1,0 +1,42 @@
+---
+import '../styles/site.css';
+const { title = 'VoiceHatch — Speak. Just like that.', description = 'Private, configurable live dictation for macOS. Speak naturally, clean up with local AI, and send text to the app you are using.' } = Astro.props;
+const path = Astro.url.pathname;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <meta name="description" content={description}/>
+    <meta name="theme-color" content="#fdfdfd"/>
+    <meta property="og:title" content={title}/>
+    <meta property="og:description" content={description}/>
+    <title>{title}</title>
+    <link rel="icon" type="image/svg+xml" href="/voicehatch.svg"/>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="/" aria-label="VoiceHatch homepage">
+          <img src="/voicehatch.svg" width="40" height="40" alt=""/>VoiceHatch
+        </a>
+        <nav class="nav" aria-label="Main navigation">
+          <a href="/docs/" aria-current={path.startsWith('/docs') ? 'page' : undefined}>Docs</a>
+          <a href="/changelog/" aria-current={path.startsWith('/changelog') ? 'page' : undefined}>Changelog</a>
+          <a class="button button-primary small-button" href="/download/" aria-current={path.startsWith('/download') ? 'page' : undefined}>Download</a>
+        </nav>
+      </div>
+    </header>
+    <main id="main-content"><slot /></main>
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <a class="brand" href="/"><img src="/voicehatch.svg" alt="" width="40" height="40"/>VoiceHatch</a>
+        <div class="footer-links">
+          <a href="/download/">Download</a><a href="/docs/">Documentation</a><a href="/changelog/">Changelog</a><a href="/privacy/">Privacy</a>
+        </div>
+        <span class="footer-text">Built for macOS.</span>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,24 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+import changelog from '../../../CHANGELOG.md?raw';
+import { version, dmgUrl } from '../lib/release';
+// Render the release notes from the repository's sole changelog.
+const releases = changelog.split(/^## /m).slice(1).map(entry => {
+  const [heading, ...lines] = entry.trim().split('\n');
+  return { heading, description: lines.filter(line => line.trim() && !line.startsWith('- ')).join(' '), items: lines.filter(line => line.startsWith('- ')).map(line => line.slice(2)) };
+});
+---
+<SiteLayout title="Changelog — VoiceHatch">
+  <section class="container page narrow">
+    <div class="eyebrow">Release notes</div>
+    <h1>What's new.</h1>
+    <p>Changes to VoiceHatch, tracked alongside the application source.</p>
+    {releases.map(release => <article class="release-entry">
+      <div class="release-label">{release.heading === version ? (dmgUrl ? 'Latest release' : 'Development preview') : 'Previous release'}</div>
+      <h2>{release.heading}</h2>
+      {release.description && <p>{release.description}</p>}
+      <ul>{release.items.map(item => <li>{item}</li>)}</ul>
+    </article>)}
+    <a href="/download/" class="button button-secondary">Downloads</a>
+  </section>
+</SiteLayout>

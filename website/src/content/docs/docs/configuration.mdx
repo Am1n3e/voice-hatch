@@ -1,0 +1,49 @@
+---
+title: Configuration
+description: The configuration home and actual default YAML.
+---
+import { Code } from '@astrojs/starlight/components';
+import { defaultConfig } from '../../../lib/defaults';
+
+## Configuration home
+
+VoiceHatch creates the following files on first launch:
+
+```text
+~/.config/voicehatch/
+├── config.yaml
+└── profiles/
+    ├── general.yaml
+    └── slack.yaml
+```
+
+Choose **Open Config** from the menu bar to open the folder. After editing, choose **Reload Config**, or use the [CLI](/docs/cli/).
+
+To use a custom directory, set the environment variable `VOICEHATCH_CONFIG_DIR` when running the app and CLI. Both must use the same configuration home for CLI reloads.
+
+Earlier development installations are migrated from `~/.config/transcribe/` or the older `~/Library/Application Support/Transcribe/` if the new home does not exist. The originals are preserved.
+
+## Default config.yaml
+
+This example is sourced from the same default configuration installed by the application.
+
+<Code code={defaultConfig} lang="yaml" title="config.yaml" />
+
+## Fields
+
+| Field | Behavior |
+| --- | --- |
+| `version` | Configuration schema version; currently 1 |
+| `shortcut` | Global dictation shortcut, using modifier names and a key |
+| `recording.input_device` | Default microphone or configured input device name |
+| `recording.max_duration_seconds` | Recording limit, 1–3600 seconds |
+| `transcription.engine` | Fixed to `fluidaudio` |
+| `transcription.model` | Fixed to `parakeet-eou` (English streaming) |
+| `cleanup.provider` | Fixed to `ollama` |
+| `cleanup.default_profile` | Shared named prompt or `normal` |
+| `cleanup.base_url` | Loopback HTTP endpoint for your local Ollama service |
+| `cleanup.model` | Model name installed in Ollama |
+| `cleanup.temperature` | Generation temperature, 0–2 |
+| `cleanup.timeout_seconds` | Cleanup timeout, 1–600 seconds |
+
+The output routing is fixed: safe paste when possible, otherwise clipboard. A successful reload affects future recordings; an active recording keeps the settings it started with.

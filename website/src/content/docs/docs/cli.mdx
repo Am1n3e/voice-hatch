@@ -1,0 +1,53 @@
+---
+title: CLI reference
+description: Initialize profile files, validate configuration and reload VoiceHatch.
+---
+import { Code } from '@astrojs/starlight/components';
+import { cliHelp } from '../../../lib/defaults';
+
+VoiceHatch includes a configuration-only command-line tool. It does not initiate dictation, record audio or call a model.
+
+## Installation
+
+The CLI is bundled inside VoiceHatch.app. After installing the app in Applications, link it into a directory on your PATH:
+
+```sh
+mkdir -p ~/.local/bin
+ln -s /Applications/VoiceHatch.app/Contents/Helpers/voicehatch ~/.local/bin/voicehatch
+```
+
+Ensure `~/.local/bin` is on your shell's PATH. For development builds, use the equivalent path under `.build-app/VoiceHatch.app` in the source checkout.
+
+## Commands
+
+<Code code={cliHelp} lang="text" title="voicehatch --help" />
+
+### Initialize
+
+```sh
+voicehatch profile init email --app Mail
+```
+
+Creates `profiles/email.yaml`, with a starter cleanup prompt and empty reference fields. Omitting `--app` creates a shared profile. The absolute file path is printed to stdout. Existing profile files and auto-selection defaults are never overwritten.
+
+Profile names must begin with a lowercase letter or digit and may contain lowercase letters, digits, hyphens and underscores.
+
+### Validate
+
+```sh
+voicehatch config validate
+```
+
+Checks the complete configuration and profiles with the same validator the application uses. Validation is read-only. Errors go to stderr with a nonzero exit code.
+
+### Reload
+
+```sh
+voicehatch config reload
+```
+
+Validates the files, requests reload from the running application and waits for its acknowledgment. Both must use the same configuration directory. If validation fails or the app is not running, a nonzero exit code is returned. An invalid configuration does not replace the running app's previous settings.
+
+## Workflow
+
+Initialize a profile, edit the resulting YAML, validate it, and then reload. This is also the recommended workflow for agents editing configuration files on your behalf.

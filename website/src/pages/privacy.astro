@@ -1,0 +1,19 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+---
+<SiteLayout title="Privacy — VoiceHatch">
+  <section class="container page narrow">
+    <div class="eyebrow">Your data</div>
+    <h1>Privacy by design.</h1>
+    <p>VoiceHatch is designed for local dictation. Here's how the current application handles your input and permissions.</p>
+    <h2>Microphone &amp; transcription</h2>
+    <p>Recording starts when you invoke dictation. Recognition uses a local English model, downloaded on first use and cached on your device. Audio is processed in memory; VoiceHatch does not save recording files.</p>
+    <h2>Optional cleanup</h2>
+    <p>When a cleanup profile or spoken instruction is selected, the transcript and any configured reference material are sent to your local Ollama endpoint. The endpoint is restricted to loopback HTTP. Your Ollama installation and its configuration determine how it handles requests. No cleanup bypasses the model.</p>
+    <h2>Application context</h2>
+    <p>Accessibility permission enables safe automatic paste and optional Slack thread context. When configured, only the relevant visible thread messages are collected in bounded form and passed as reference data to local cleanup. VoiceHatch does not inspect unrelated channels or the contents of the destination text field.</p>
+    <h2>Clipboard &amp; configuration</h2>
+    <p>The result is written to the macOS clipboard before a paste attempt. Your YAML files remain in the configured home directory. Access to the clipboard and files is governed by your operating system.</p>
+    <p><a href="/docs/context/">Read the context documentation</a> · <a href="/docs/troubleshooting/">Manage permissions</a></p>
+  </section>
+</SiteLayout>

@@ -1,0 +1,21 @@
+---
+const wave = [5, 10, 16, 9, 21, 15, 8, 12, 5];
+---
+<figure class="visual" style="margin:0">
+  <div class="desktop">
+    <div class="desktop-top"><div class="window-dots"><i></i><i></i><i></i></div><span>VoiceHatch · macOS</span></div>
+    <div class="widget" aria-hidden="true">
+      <span class="app"><span class="app-square">N</span> Notes</span>
+      <span class="profile">Dictation ⌄</span>
+      <span class="wave">{wave.map(height => <i style={`--h:${height}px`}></i>)}</span>
+      <span class="live-words">next steps for the release</span>
+      <span class="widget-action">Ⅱ</span><span class="widget-action submit">↑</span><span class="widget-action">T+</span><span class="widget-action">×</span>
+    </div>
+    <div class="editor">
+      <div class="editor-meta">NOTES / RELEASE PLAN</div>
+      <h3>Next steps</h3>
+      <p>Let's review the integration, confirm the release date, and share the updated plan with the team.<span class="cursor"></span></p>
+    </div>
+  </div>
+  <figcaption class="visual-caption"><span>Illustration of the recording widget</span><strong>Local transcription</strong></figcaption>
+</figure>

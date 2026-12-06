@@ -1,0 +1,73 @@
+---
+title: Profiles
+description: Define app-specific prompts, vocabulary, and formatting in YAML.
+---
+import { Code } from '@astrojs/starlight/components';
+import { generalProfile } from '../../../lib/defaults';
+
+## One file per profile
+
+Place your YAML files in `~/.config/voicehatch/profiles/`. Each file defines an optional application name and one or more named prompts. Files without `app` are shared across applications.
+
+The profile selector shows the prompt name, description, application and relative path. If an app-specific profile defines `default_prompt`, it automatically takes precedence over the general default. A manual choice applies to the current recording only.
+
+**No cleanup** is built in and has the internal ID `normal`. It skips the model when submitted normally.
+
+## Built-in default profile
+
+<Code code={generalProfile} lang="yaml" title="profiles/general.yaml" />
+
+## Create a profile
+
+Create a new profile with the [CLI](/docs/cli/) or write a file yourself.
+
+```yaml
+version: 1
+app: Orca
+default_prompt: tasks
+prompts:
+  tasks:
+    description: Break requests into actionable tasks.
+    system: |
+      If the input is a task, break it into actionable bullet points.
+      Otherwise preserve natural prose.
+      Return only the transformed text.
+  concise:
+    description: Concise prose
+    system: |
+      Clean up the text concisely without changing meaning.
+      Return only the transformed text.
+```
+
+A shared profile must omit `app` and cannot specify a named auto-selected prompt. Use the global `cleanup.default_profile` field to choose a shared default by its ID, such as `general/dictation`.
+
+One application may have only one profile file, but its profile may contain multiple named prompts. Remove prompts you don't need or move unused files outside the YAML extension, then reload. No separate app mapping is necessary.
+
+## Reference material
+
+A profile can include optional structured data alongside its prompts:
+
+```yaml
+reference:
+  vocabulary:
+    - SwiftUI
+    - NexaVault
+  abbreviations:
+    SDK: software development kit
+    ETA: estimated time of arrival
+  additional_info:
+    - NexaVault is the project name.
+```
+
+These fields guide spelling, capitalization, terminology, and meaning. They are sent to Ollama separately from the prompt instructions, with the transcript and any enabled context. The selected profile's reference applies to every prompt in that profile; empty reference sections are ignored.
+
+A one-off spoken cleanup instruction augments the selected profile while keeping its reference and context. With No cleanup, there is no profile reference.
+
+## Apply changes
+
+```sh
+voicehatch config validate
+voicehatch config reload
+```
+
+Alternatively use **Reload Config** in the menu. Incorrect YAML or invalid settings are rejected without replacing the active settings.

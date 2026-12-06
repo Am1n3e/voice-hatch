@@ -1,0 +1,40 @@
+---
+title: Installation
+description: Install VoiceHatch, grant permissions, and prepare optional cleanup.
+---
+import { minimumMacOS, architecture, dmgUrl } from '../../../lib/release';
+
+## Requirements
+
+- {architecture} Mac running macOS {minimumMacOS} or later.
+- English speech for dictation.
+- Internet access for the first local speech model download.
+- A running local Ollama service if you want AI cleanup.
+
+## Install
+
+1. Download VoiceHatch from the [downloads page](/download/).
+2. Open the DMG and drag VoiceHatch into Applications.
+3. Open VoiceHatch. Its icon appears in the menu bar instead of a separate main window.
+
+{!dmgUrl && <p>The public signed DMG is not yet published. If you have the source, follow the repository README to build and launch a development copy.</p>}
+
+## Permissions
+
+Start a recording with **Control + Option + Space** and allow microphone access when macOS asks. The speech model is downloaded on first use and cached locally.
+
+For automatic text insertion, select **Enable Auto-Paste…** from the VoiceHatch menu or enable VoiceHatch in **System Settings → Privacy & Security → Accessibility**. Without permission, your dictation still appears on the clipboard.
+
+## Optional local cleanup
+
+Install [Ollama](https://ollama.com/) and make sure it is running locally. The default cleanup model is Qwen 2.5 3B:
+
+```sh
+ollama pull qwen2.5:3b
+```
+
+VoiceHatch uses the loopback endpoint in your configuration. You can change the local model by editing [config.yaml](/docs/configuration/). Choose **No cleanup** in the widget to dictate without Ollama.
+
+## Your first dictation
+
+Focus a field in another app, press **Control + Option + Space**, speak, and press the shortcut again to submit. Read more about [dictation and output](/docs/dictation/).

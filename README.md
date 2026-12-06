@@ -10,6 +10,12 @@ No Pro version, paywalls, accounts, analytics, or cloud service.
 
 ![VoiceHatch demo showing live dictation, automatic paste and a YAML-configured Tasks profile](assets/usage.gif)
 
+## Agent questions
+
+Agents can queue a question using `voicehatch ask question.md --output response.md`. Answer by voice when you're ready; the agent reads the resulting Markdown file.
+
+![An AI agent queues a question, waits for the user to answer by voice, and reads the response file](assets/agent-ask.gif)
+
 ## Build and run locally
 
 Requires an Apple silicon Mac running macOS 14 or later, Swift 6+, and the macOS command line tools (`xcode-select --install`).

@@ -1,10 +1,10 @@
 # VoiceHatch
 
-Free, open-source dictation for macOS, built on existing open-source technology and AI models. Local English transcription, optional text transformation, app- and use-case-specific profiles, and file-based communication with AI agents.
+Free, open-source dictation for macOS, built on existing open-source libraries and local AI models. Local English transcription, optional text transformation, app- and use-case-specific profiles, and file-based communication with AI agents.
 
 No Pro version, paywalls, accounts, analytics, or cloud service.
 
-[Website](https://am1n3e.github.io/voice-hatch/) · [Download](https://am1n3e.github.io/voice-hatch/download/) · [Documentation](https://am1n3e.github.io/voice-hatch/docs/)
+[Website](https://am1n3e.github.io/voice-hatch/) · [Download](https://am1n3e.github.io/voice-hatch/download/) · [Documentation](https://am1n3e.github.io/voice-hatch/docs/) · [Third-party licenses](licenses/README.md)
 
 ## Build and run locally
 

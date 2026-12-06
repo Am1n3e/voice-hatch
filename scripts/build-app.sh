@@ -36,13 +36,10 @@ trap 'rm -rf "$icon_work"' EXIT
 mkdir -p "$icon_work/VoiceHatch.iconset"
 swift scripts/generate-icon.swift "$icon_work/VoiceHatch.iconset"
 iconutil -c icns "$icon_work/VoiceHatch.iconset" -o "$app_dir/Contents/Resources/VoiceHatch.icns"
-# Include the license notices for the statically linked dependencies.
+# Include the checked-in third-party licenses and model attributions.
 license_dir="$app_dir/Contents/Resources/Licenses"
 mkdir -p "$license_dir"
-cp .build/checkouts/Yams/LICENSE "$license_dir/Yams-LICENSE.txt"
-cp licenses/LibYAML-LICENSE.txt "$license_dir/"
-cp .build/checkouts/FluidAudio/LICENSE "$license_dir/FluidAudio-LICENSE.txt"
-cp .build/checkouts/FluidAudio/ThirdPartyLicenses/* "$license_dir/"
+cp licenses/* "$license_dir/"
 # Ad-hoc signing is sufficient for a local development bundle.
 codesign --force --sign - "$app_dir/Contents/Helpers/voicehatch" >/dev/null
 codesign --force --sign - "$app_dir" >/dev/null

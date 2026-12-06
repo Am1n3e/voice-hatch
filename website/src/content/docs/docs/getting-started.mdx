@@ -65,13 +65,17 @@ Development rebuilds may require refreshing the app's Accessibility permission. 
 
 On first use, VoiceHatch downloads and caches the English Parakeet speech model through FluidAudio. Later recordings are transcribed on your Mac.
 
-For optional text transformation, install [Ollama](https://ollama.com/) and start its local service. Download the default cleanup model:
+For optional text transformation, install [Ollama](https://ollama.com/) and start its local service. The default cleanup model, `qwen2.5:3b`, has a research/evaluation-only license for non-commercial use. For other uses, select a locally installed model with suitable license terms in `config.yaml`.
+
+For research or evaluation, download the default model:
 
 ```sh
 ollama pull qwen2.5:3b
 ```
 
 VoiceHatch uses `http://127.0.0.1:11434` by default. You can change the local Ollama model and endpoint in [config.yaml](/docs/configuration/). If you don't want to install Ollama, select **No cleanup** before submitting your dictation.
+
+Parakeet is covered by the [NVIDIA Open Model License](https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-open-model-license/). See the <a href={sourceUrl + '/tree/main/licenses'}>third-party license directory</a> for the full library and model notices.
 
 ## Your first dictation
 

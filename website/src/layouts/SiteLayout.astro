@@ -1,4 +1,5 @@
 ---
+import { Icon } from '@astrojs/starlight/components';
 import { sitePath } from '../lib/site-path';
 import '../styles/site.css';
 import { sourceUrl } from '../lib/release';
@@ -25,7 +26,7 @@ const path = Astro.url.pathname;
         </a>
         <nav class="nav" aria-label="Main navigation">
           <a href={sitePath('/docs/')} aria-current={path.startsWith(sitePath('/docs/')) ? 'page' : undefined}>Docs</a>
-          <a href={sourceUrl}>GitHub</a>
+          <a class="repo-link" href={sourceUrl} aria-label="GitHub repository"><Icon name="github" size="1.1em" />GitHub</a>
           <a href={sitePath('/changelog/')} aria-current={path.startsWith(sitePath('/changelog/')) ? 'page' : undefined}>Changelog</a>
           <a class="button button-primary small-button" href={sitePath('/download/')} aria-current={path.startsWith(sitePath('/download/')) ? 'page' : undefined}>Download</a>
         </nav>

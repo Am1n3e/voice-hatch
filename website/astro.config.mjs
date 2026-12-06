@@ -1,7 +1,9 @@
 import { defineConfig } from 'astro/config';
+import { readFileSync } from 'node:fs';
 import starlight from '@astrojs/starlight';
 import { unified } from '@astrojs/markdown-remark';
 
+const { repository } = JSON.parse(readFileSync(new URL('../release.json', import.meta.url), 'utf8'));
 const base = (process.env.SITE_BASE || '').replace(/\/$/, '');
 
 // Prefix Markdown/MDX links and images without duplicating deployment paths
@@ -30,6 +32,7 @@ export default defineConfig({
       disable404Route: true,
       favicon: '/voicehatch.svg',
       description: 'Documentation for VoiceHatch, a local-first dictation app for macOS.',
+      social: [{ icon: 'github', label: 'GitHub repository', href: repository }],
       customCss: ['./src/styles/docs.css'],
       components: { ThemeProvider: './src/components/DocsThemeProvider.astro' },
       expressiveCode: { themes: ['github-light', 'github-dark'] },

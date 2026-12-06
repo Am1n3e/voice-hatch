@@ -29,6 +29,7 @@ h3 { font-size: 1.3rem; letter-spacing: -.035em; font-weight: 650; }
 .brand { display: flex; align-items: center; gap: .4rem; font-size: 1.2rem; font-weight: 720; letter-spacing: -.06em; }
 .brand img { width: 37px; height: 37px; }
 .nav { display: flex; align-items: center; gap: 1.65rem; font-size: .94rem; color: var(--muted); }
+.nav .repo-link { display: inline-flex; align-items: center; gap: .35rem; }
 .nav a:hover, .nav a[aria-current=page], .text-link:hover { color: var(--text); }
 .button { display: inline-flex; justify-content: center; align-items: center; gap: .55rem; border-radius: 30px; font-size: 1rem; font-weight: 650; padding: .85rem 1.4rem; min-height: 48px; border: 1px solid transparent; cursor: pointer; text-align: center; transition: background-color .15s, border-color .15s; }
 .button-primary { background: #151515; color: #fff; }

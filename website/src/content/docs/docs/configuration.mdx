@@ -57,28 +57,28 @@ Choose any compatible model installed in your local Ollama service. Cloud model 
 
 VoiceHatch does not package or redistribute Ollama model weights. The `cleanup.model` setting simply points to a model you install in your own Ollama service. The model's license is separate from VoiceHatch's source code license and applies to your use of that model, even though VoiceHatch is free.
 
-These are example values for `cleanup.model`, not a list of the only supported models:
+For low-latency text cleanup, start with a small instruction-following model. We suggest these two models under 3B parameters. Any compatible local Ollama model can be used.
 
-| Model | Approx. download size | Published model license |
-| --- | --- | --- |
-| [`qwen2.5:1.5b`](https://ollama.com/library/qwen2.5:1.5b) | 986 MB | Apache 2.0 |
-| [`qwen2.5:3b`](https://ollama.com/library/qwen2.5:3b) (current default) | 1.9 GB | Qwen Research License; non-commercial research/evaluation |
-| [`qwen2.5:7b`](https://ollama.com/library/qwen2.5:7b) | 4.7 GB | Apache 2.0 |
-| [`mistral:7b`](https://ollama.com/library/mistral:7b) | 4.4 GB | Apache 2.0 |
+| Ollama model | Release | Approx. download | Model license |
+| --- | --- | --- | --- |
+| [`qwen3.5:2b-q4_K_M`](https://ollama.com/library/qwen3.5:2b-q4_K_M) | Mar 2026 | 1.9 GB | Apache 2.0 |
+| [`lfm3:1.7b-q4_K_M`](https://ollama.com/library/lfm3:1.7b-q4_K_M) | Oct 2026 | 1.1 GB | [LFM Open License](https://www.liquid.ai/lfm-license) |
 
-Smaller models generally need fewer resources; larger models may be better suited to more involved transformations. These are published model download sizes, not measured RAM requirements or VoiceHatch quality benchmarks. Check each model's license and select one suited to your intended use.
+Start with Qwen 3.5 2B for general text transformation, or try LFM3 1.7B for a newer compact alternative.
 
-For example, to use Qwen 2.5 1.5B:
+The current installed default, [`qwen2.5:3b`](https://ollama.com/library/qwen2.5:3b), uses the Qwen Research License, which is limited to non-commercial research/evaluation. LFM3 has commercial-use conditions, including a $10 million annual revenue threshold; review the applicable model terms. Download sizes are approximate, depend on quantization and runtime, and do not represent measured RAM usage or VoiceHatch quality benchmarks. Use an up-to-date Ollama installation for newer models.
+
+For example, to use Qwen 3.5 2B:
 
 ```sh
-ollama pull qwen2.5:1.5b
+ollama pull qwen3.5:2b-q4_K_M
 ```
 
 Edit only the `model` field inside the existing `cleanup` section of `config.yaml`:
 
 ```yaml
 cleanup:
-  model: "qwen2.5:1.5b"
+  model: "qwen3.5:2b-q4_K_M"
 ```
 
 Keep the other cleanup settings, then reload the configuration. See [Install Ollama](/docs/getting-started/#install-ollama) for setup.

@@ -33,9 +33,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let store = ConfigurationStore()
     private var widget: RecordingWidget?
     private var statusItem: NSStatusItem?
+    private let recordingDot = RecordingDot()
+    private var recordingDotX: NSLayoutConstraint?
     private var menu = NSMenu()
     private var hotKey: HotKey?
     private var observation: AnyCancellable?
+    private var pauseObservation: AnyCancellable?
     private var shortcut: Shortcut?
     private var configError: String?
     private var menuTracking = false
@@ -48,6 +51,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         widget = RecordingWidget(controller: controller, sourcePresentation: sourcePresentation)
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         statusItem = item
+        if let button = item.button {
+            recordingDot.isHidden = true
+            recordingDot.translatesAutoresizingMaskIntoConstraints = false
+            button.addSubview(recordingDot)
+            let x = recordingDot.centerXAnchor.constraint(equalTo: button.centerXAnchor)
+            recordingDotX = x
+            NSLayoutConstraint.activate([
+                x,
+                recordingDot.topAnchor.constraint(equalTo: button.topAnchor, constant: 3),
+                recordingDot.widthAnchor.constraint(equalToConstant: 4.5),
+                recordingDot.heightAnchor.constraint(equalToConstant: 4.5),
+            ])
+        }
         item.menu = menu
         menu.delegate = self
         do {
@@ -69,6 +85,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             if state == .ready(.answered) { self.refreshQuestions() }
             self.updateStatusIcon(state)
             self.widget?.update(state: state)
+        }
+        pauseObservation = controller.$isMicrophonePaused.removeDuplicates().sink { [weak self] paused in
+            guard let self, self.controller.state == .recording else { return }
+            self.updateStatusIcon(.recording, microphonePaused: paused)
         }
         rebuildMenu()
     }
@@ -93,15 +113,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         updateStatusIcon(controller.state)
     }
 
-    private func updateStatusIcon(_ state: SessionState) {
+    private func updateStatusIcon(_ state: SessionState, microphonePaused: Bool? = nil) {
         guard !menuTracking else { return }
+        let paused = microphonePaused ?? controller.isMicrophonePaused
         let symbol: String
         let description: String
         switch state {
         case .idle: symbol = configError == nil ? "waveform" : "exclamationmark.circle"; description = "VoiceHatch — ready"
         case .awaitingAnswer: symbol = "questionmark.bubble"; description = "VoiceHatch — question open"
-        case .preparing: symbol = "mic"; description = "VoiceHatch — starting microphone"
-        case .recording: symbol = "mic.fill"; description = "VoiceHatch — live transcription"
+        case .preparing: symbol = "waveform"; description = "VoiceHatch — starting microphone"
+        case .recording: symbol = "waveform"; description = paused ? "VoiceHatch — microphone paused" : "VoiceHatch — live transcription"
         case .loadingModel: symbol = "arrow.down.circle"; description = "VoiceHatch — preparing local speech model"
         case .transcribing: symbol = "waveform.circle.fill"; description = "VoiceHatch — processing"
         case .cleaning: symbol = "sparkles"; description = "VoiceHatch — cleaning"
@@ -110,7 +131,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             description = result == .answered ? "VoiceHatch — answered" : (result == .pasted ? "VoiceHatch — pasted" : "VoiceHatch — copied")
         case .error: symbol = "exclamationmark.circle"; description = "VoiceHatch — error"
         }
-        let image = state == .idle && configError == nil
+        let useLogo = (state == .idle && configError == nil) || state == .preparing || state == .recording
+        let image = useLogo
             ? MenuBarIcon.idle(accessibilityDescription: description)
             : NSImage(systemSymbolName: symbol, accessibilityDescription: description)
         image?.isTemplate = true
@@ -119,7 +141,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let status = count == 0 ? description : "\(description), \(count) pending \(count == 1 ? "question" : "questions")"
         statusItem?.button?.title = ""
         statusItem?.button?.imagePosition = .imageOnly
-        statusItem?.button?.image = image.map { MenuBarIcon.withPendingCount($0, count: count, accessibilityDescription: status) }
+        let statusImage = image.map { MenuBarIcon.withPendingCount($0, count: count, accessibilityDescription: status) }
+        statusItem?.button?.image = statusImage
+        // The number of pending questions may widen the image. Anchor the
+        // dot above the logo itself, independently of the subscript count.
+        recordingDotX?.constant = 16.5 - (statusImage?.size.width ?? 18) / 2
+        recordingDot.isHidden = state != .recording || paused
         statusItem?.button?.toolTip = status
         statusItem?.button?.setAccessibilityLabel(status)
     }
@@ -163,11 +190,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let label: String
             if controller.activeQuestion != nil { label = controller.state == .recording ? "Submit Answer" : "Record Answer" }
             else { label = controller.state == .recording ? (controller.isRecordingInstruction ? "Submit Instruction" : "Submit Dictation") : "Start Dictation" }
-            let title = shortcut.map { "\(label)    \($0.display)" } ?? label
-            add(title, action: #selector(toggle), enabled: controller.settings != nil)
+            let title = controller.state == .recording && !controller.canSubmitRecording
+                ? label : (shortcut.map { "\(label)    \($0.display)" } ?? label)
+            add(title, action: #selector(toggle), enabled: controller.settings != nil && (controller.state != .recording || controller.canSubmitRecording))
         }
         if controller.state.active || controller.activeQuestion != nil {
-            add(controller.state.active ? "Cancel" : "Close Question", action: #selector(cancel))
+            let shortcutCancels = controller.state == .preparing || controller.state == .loadingModel || (controller.state == .recording && !controller.canSubmitRecording)
+            let label = controller.state.active ? "Cancel" : "Close Question"
+            add(shortcutCancels ? (shortcut.map { "\(label)    \($0.display)" } ?? label) : label, action: #selector(cancel))
         }
         if controller.lastResult != nil {
             add("Copy Last Result", action: #selector(copyLast))

@@ -88,8 +88,10 @@ struct VoiceHatchChecks {
         controller.selectProfile(Settings.normalProfile)
         controller.toggle()
         try await waitUntil { controller.state == .recording }
+        try expect(!controller.canSubmitRecording, "Submit controls are disabled until recognition produces text")
         try recorder.emit()
         try await waitUntil { !controller.partialTranscript.isEmpty }
+        try expect(controller.canSubmitRecording, "Submit controls enable when recognized text arrives")
         try expect(controller.partialTranscript == "Hello", "Partial should be visible before stop")
         try expect(controller.lastResult == nil, "Partial is not final output")
         try expect(outputEnv.clipboard == "previous clipboard" && outputEnv.pasted.isEmpty, "No output during streaming")
@@ -97,6 +99,7 @@ struct VoiceHatchChecks {
         try await waitUntil { controller.partialTranscript == "Hello streaming world" }
         controller.toggle()
         try expect(controller.state == .transcribing, "Stop finalizes the stream")
+        try expect(!controller.canSubmitRecording, "Submit controls disable while finalizing")
         try await waitUntil { controller.state == .ready(.pasted) }
         try expect(controller.lastResult == "Hello streaming world.", "Full final text is preserved")
         try expect(outputEnv.clipboard == "Hello streaming world." && outputEnv.pasted == ["application-A:text-field-1"], "Full transcript copied first and pasted to captured field")
@@ -130,6 +133,25 @@ struct VoiceHatchChecks {
         try expect(silentEnv.clipboard == "previous clipboard" && silentEnv.pasted.isEmpty, "Silence leaves clipboard alone")
         silent.cancel()
         print("PASS: silent input")
+
+        let emptyRecorder = FakeRecorder(signal: false)
+        let emptyEnv = FakeOutputEnvironment(focused: "field")
+        let emptyCleaner = FakeCleaner()
+        let empty = SessionController(transcriber: FakeTranscriber(), recorder: emptyRecorder,
+            output: SafeTranscriptOutput(environment: emptyEnv), cleaner: emptyCleaner)
+        empty.updateSettings(defaults)
+        empty.toggle()
+        try await waitUntil { empty.state == .recording }
+        try expect(!empty.canSubmitRecording, "Empty recording cannot submit")
+        empty.toggle()
+        try expect(empty.state == .idle && !emptyRecorder.started && emptyRecorder.stopCalls == 0, "Second shortcut cancels rather than finalizing empty audio")
+        try await Task.sleep(nanoseconds: 100_000_000)
+        try expect(empty.state == .idle && empty.lastResult == nil && empty.lastError == nil, "Empty shortcut cancellation produces no result or error")
+        try expect(emptyEnv.clipboard == "previous clipboard" && emptyEnv.pasted.isEmpty && emptyCleaner.prompts.isEmpty, "Empty shortcut cancellation never cleans or delivers")
+        empty.toggle()
+        empty.toggle()
+        try expect(empty.state == .idle && !emptyRecorder.started, "Shortcut also dismisses the widget while the model is loading")
+        print("PASS: shortcut cancels empty and starting recordings")
 
         let failingRecorder = FakeRecorder()
         let failed = SessionController(transcriber: UnavailableTranscriber(), recorder: failingRecorder, output: SafeTranscriptOutput(environment: FakeOutputEnvironment()))
@@ -472,7 +494,9 @@ struct VoiceHatchChecks {
         interactive.addInstruction()
         try expect(interactive.state == .recording && interactive.isRecordingInstruction, "Cannot request a nested instruction")
         try expect(interactive.partialTranscript.isEmpty, "Instruction recording starts with empty caption")
+        try expect(!interactive.canSubmitRecording, "Instruction submission waits for new recognized text")
         try interactiveRecorder.emit()
+        try await waitUntil { interactive.canSubmitRecording }
         interactive.toggle()
         try await waitUntil { interactive.state == .ready(.pasted) }
         try expect(interactiveCleaner.transcripts == ["We should review the plan tomorrow."] && interactiveCleaner.prompts.count == 1 && interactiveCleaner.prompts[0].hasPrefix("Make this a bullet point."), "Interactive sends original text and dictated instruction separately")
@@ -603,7 +627,7 @@ struct VoiceHatchChecks {
 
         let generalChoice = fresh.profileOption(for: "general/dictation")
         let slackChoice = fresh.profileOption(for: "slack/slack")
-        try expect(generalChoice.name == "Dictation" && generalChoice.relativePath == "profiles/general.yaml" && generalChoice.description == "Fix grammar, punctuation and fillers.", "Picker uses named prompt's actual relative file path and descriptive text")
+        try expect(generalChoice.name == "Default" && generalChoice.id == "general/dictation" && generalChoice.relativePath == "profiles/general.yaml" && generalChoice.description == "Fix grammar, punctuation and fillers.", "Default label retains the existing prompt ID, relative file path and description")
         try expect(slackChoice.relativePath == "profiles/slack.yaml" && slackChoice.applicationName == "Slack", "App-specific profile path and configured application")
         try expect(generalChoice.applicationName == nil && fresh.profileOption(for: "normal").applicationName == nil, "Shared and built-in options have no app restriction")
         try expect(fresh.profileOption(for: "normal").relativePath == nil, "Built-in options do not invent file paths")
@@ -743,12 +767,14 @@ struct VoiceHatchChecks {
 
         let queue = QuestionQueue(directory: directory.appendingPathComponent("questions", isDirectory: true))
         let questionInput = directory.appendingPathComponent("question.md")
-        let markdown = "---\nversion: 1\nquestion: Which approach should we use?\n---\n\n## Context\nUse the existing service.\n"
+        let markdown = "---\nquestion: Which approach should we use?\n---\n\n## Context\nUse the existing service.\n"
         try "No front matter".write(to: questionInput, atomically: true, encoding: .utf8)
         try expectError({ _ = try queue.enqueue(markdown: questionInput) }, "Missing front matter rejected")
         try expect(!FileManager.default.fileExists(atPath: queue.directory.path), "Invalid question creates no queue")
-        try markdown.replacingOccurrences(of: "version: 1", with: "version: 2").write(to: questionInput, atomically: true, encoding: .utf8)
+        try markdown.replacingOccurrences(of: "---\nquestion:", with: "---\nversion: 2\nquestion:").write(to: questionInput, atomically: true, encoding: .utf8)
         try expectError({ _ = try queue.enqueue(markdown: questionInput) }, "Unsupported version rejected")
+        try "---\nquestion: '   '\n---\n".write(to: questionInput, atomically: true, encoding: .utf8)
+        try expectError({ _ = try queue.enqueue(markdown: questionInput) }, "Empty question rejected")
         try markdown.write(to: questionInput, atomically: true, encoding: .utf8)
         let question = try queue.enqueue(markdown: questionInput)
         try expect(try queue.pending() == [question], "Question survives disk reload")
@@ -756,9 +782,10 @@ struct VoiceHatchChecks {
         try expect(!FileManager.default.fileExists(atPath: question.answerURL.path), "Enqueue never creates answer")
         try "Different source".write(to: questionInput, atomically: true, encoding: .utf8)
         try expect(try queue.pending() == [question], "Queued question is an immutable snapshot")
-        try markdown.write(to: questionInput, atomically: true, encoding: .utf8)
+        try markdown.replacingOccurrences(of: "---\nquestion:", with: "---\nversion: 1\nquestion:").write(to: questionInput, atomically: true, encoding: .utf8)
         let custom = directory.appendingPathComponent("custom-answer.md")
         let otherQuestion = try queue.enqueue(markdown: questionInput, output: custom)
+        try expect(try queue.pending().contains(otherQuestion), "Legacy versioned questions remain readable")
         try expect(otherQuestion.answerURL.path == custom.resolvingSymlinksInPath().path, "Explicit answer path resolved")
         try expectError({ _ = try queue.enqueue(markdown: questionInput, output: custom) }, "Pending destination reserved")
         if (try directory.resourceValues(forKeys: [.volumeSupportsCaseSensitiveNamesKey])).volumeSupportsCaseSensitiveNames == false {
@@ -831,7 +858,7 @@ struct VoiceHatchChecks {
         interruptedSession.cancel()
         print("PASS: partial question recognition never publishes an answer")
 
-        print("All 41 checks passed.")
+        print("All 42 checks passed.")
     }
 
     @MainActor
@@ -892,6 +919,7 @@ private final class FakeRecorder: RecordingSource {
     private var continuation: AudioChunks.Continuation?
     let hasSignal: Bool
     private(set) var started = false
+    private(set) var stopCalls = 0
     private(set) var paused = false
     var resumeFails = false
     init(signal: Bool = true) { hasSignal = signal }
@@ -914,8 +942,9 @@ private final class FakeRecorder: RecordingSource {
         if resumeFails { throw ConfigurationError("Resume failed") }
         paused = false
     }
-    func stop() { continuation?.finish(); continuation = nil; started = false; paused = false }
-    func cancel() { stop() }
+    private func endCapture() { continuation?.finish(); continuation = nil; started = false; paused = false }
+    func stop() { stopCalls += 1; endCapture() }
+    func cancel() { endCapture() }
     func meter() -> [Double] { Array(repeating: 0.5, count: 23) }
 }
 

@@ -27,7 +27,8 @@ public struct QuestionQueue {
     }
 
     private struct FrontMatter: Decodable {
-        let version: Int
+        // Older queued questions included a version. New requests need only a question.
+        let version: Int?
         let question: String
     }
 
@@ -62,7 +63,7 @@ public struct QuestionQueue {
         } catch {
             throw ConfigurationError("Invalid question front matter: \(error.localizedDescription)")
         }
-        guard metadata.version == 1 else { throw ConfigurationError("Question version must be 1") }
+        guard metadata.version == nil || metadata.version == 1 else { throw ConfigurationError("Unsupported question version") }
         let question = metadata.question.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !question.isEmpty else { throw ConfigurationError("Front matter question must not be empty") }
         return (question, lines[(end + 1)...].joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines))

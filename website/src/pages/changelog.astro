@@ -10,7 +10,7 @@ const releases = changelog.split(/^## /m).slice(1).map(entry => {
 ---
 <SiteLayout title="Changelog — VoiceHatch">
   <section class="container page narrow">
-    <div class="eyebrow">Release notes</div>
+
     <h1>What's new.</h1>
     <p>Changes to VoiceHatch, tracked alongside the application source.</p>
     {releases.map(release => <article class="release-entry">

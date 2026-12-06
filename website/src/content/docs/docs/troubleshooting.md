@@ -1,41 +1,52 @@
 ---
 title: Troubleshooting
-description: Resolve common model, permission, shortcut and configuration issues.
+description: Resolve issues with recording, output, models, configuration and agent questions.
 ---
 
-## The widget doesn't show
+## Recording
 
-Check that VoiceHatch is open and visible in the menu bar. Try **Start Dictation** from the menu. If the global shortcut conflicts with another application, select another modifier-key combination in config.yaml and reload.
+### The widget doesn't appear
 
-## The first recording takes time
+Check that VoiceHatch is running in the menu bar and try **Start Dictation**. If the shortcut conflicts with another app, change `shortcut` in [config.yaml](/docs/configuration/) and reload.
 
-The streaming model is downloaded and loaded on first use. FluidAudio caches models in `~/Library/Application Support/FluidAudio/Models/`. An internet connection is needed for the download; subsequent dictation runs locally.
+### The first recording takes time
 
-## The text is copied instead of pasted
+The speech model is downloaded and loaded on first use. An internet connection is needed for the initial download; later recognition runs locally.
 
-This is the intended fallback if no editable field was initially focused, the focus changes, or macOS rejects automatic paste.
+### The submit buttons are disabled
 
-- Enable VoiceHatch in **System Settings → Privacy & Security → Accessibility**, or choose **Enable Auto-Paste…** from the menu.
-- Make sure the intended input was focused before starting and remains focused on submit.
+Wait until text appears in the widget. If there is no speech, pressing the shortcut again cancels the session. Check microphone permission in **System Settings → Privacy & Security → Microphone**, and make sure the recording is not paused.
+
+## Text is copied instead of pasted
+
+Clipboard output is the fallback when the original editable field is unavailable, focus or selection has changed, or macOS rejects automatic paste.
+
+- Enable VoiceHatch in **System Settings → Privacy & Security → Accessibility**, or choose **Enable Auto-Paste…** from its menu.
+- Focus the intended field before starting dictation and keep it focused until submission completes.
 - Press Command-V to paste manually, or use **Copy Last Result**.
 
-For development builds, ad-hoc signing changes with a rebuild. macOS may retain a stale enabled Accessibility entry. Remove the stale VoiceHatch (or former Transcribe) entry and re-add the current app bundle.
+In development builds, macOS may retain an outdated Accessibility entry after a rebuild. Remove the stale VoiceHatch (or former Transcribe) entry and re-add the rebuilt application bundle.
 
-## Cleanup fails
+## Text transformation fails
 
-Check that Ollama is running at the configured loopback endpoint and that the configured model is installed. Try No cleanup to separate speech recognition from formatting. If cleanup fails, the raw transcript is copied.
+Check that Ollama is running on the configured loopback endpoint, that the selected local model is installed, and that generation finishes within the configured timeout. Select **No cleanup** to bypass Ollama and test speech recognition alone. If transformation fails, the raw transcript is copied to the clipboard.
 
 ## Profiles don't appear or reload fails
 
-Check the YAML file extension and syntax. Each profile needs a valid version and named prompts. The same application cannot be declared by multiple profiles. Use:
+Check the file extension (`.yaml` or `.yml`), YAML syntax, and named prompts. Only one profile file may declare a given app. Shared prompts appear in all apps; app-specific prompts appear for the matching source app.
 
-```sh
-voicehatch config validate
-voicehatch config reload
-```
-
-The CLI reports the invalid field or file when possible. Reload preserves the previous settings if validation fails.
+Run `voicehatch config validate` to check the files, then `voicehatch config reload` to apply valid changes. If validation fails, VoiceHatch retains its previous settings. See [Profiles](/docs/profiles/) for the format.
 
 ## No Slack context badge
 
-The selected prompt needs a Slack context policy, the original Slack thread reply field must be focused, and VoiceHatch must have Accessibility access. Not every Slack view exposes the associated message list. If context cannot be captured, cleanup still runs without it.
+The selected prompt must request Slack thread context. Focus the reply field in an open Slack thread and ensure Accessibility permission is enabled. Not every Slack view exposes its messages; without context, the text can still be transformed.
+
+## Agent questions
+
+### A queued question doesn't appear
+
+Check that the CLI command succeeded and VoiceHatch is running. If using `VOICEHATCH_STATE_DIR`, ensure the app and CLI use the same value. Open the menu bar item to refresh the pending list.
+
+### The answer file hasn't appeared
+
+The `ask` command only queues the question. The file is created when the user successfully submits a spoken answer. If recording is canceled or writing fails, the question remains pending. Make sure any explicit output path has a writable parent directory and isn't occupied by another file. See [Agent questions](/docs/questions/#filesystem-guarantees).

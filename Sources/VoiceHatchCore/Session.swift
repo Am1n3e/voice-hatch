@@ -68,6 +68,9 @@ public final class SessionController: ObservableObject {
     public var canSelectProfile: Bool {
         activeQuestion == nil && !isRecordingInstruction && state != .transcribing && state != .cleaning && !profileIDs.isEmpty
     }
+    public var canSubmitRecording: Bool {
+        state == .recording && !partialTranscript.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
 
     private let transcriber: StreamingTranscriber
     private let recorder: RecordingSource
@@ -124,8 +127,15 @@ public final class SessionController: ObservableObject {
     }
 
     public func toggle() {
-        if state == .recording { stop() }
-        else if !state.active { start() }
+        switch state {
+        case .recording:
+            if canSubmitRecording { stop() }
+            else { cancel() }
+        case .loadingModel, .preparing:
+            cancel()
+        default:
+            if !state.active { start() }
+        }
     }
 
     public func start() {

@@ -22,6 +22,8 @@ export default defineConfig({
           { label: 'Configuration file', slug: 'docs/configuration' },
           { label: 'Profiles', slug: 'docs/profiles' },
           { label: 'Conversation context', slug: 'docs/context' },
+        ] },
+        { label: 'CLI & agents', items: [
           { label: 'CLI reference', slug: 'docs/cli' },
           { label: 'Agent questions', slug: 'docs/questions' },
         ] },

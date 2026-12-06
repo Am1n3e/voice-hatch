@@ -78,7 +78,7 @@ public struct Settings: Equatable {
     private static let builtInProfiles = [normalProfile]
     public static let dictationProfile = "general/dictation"
 
-    /// Older configuration files default to Dictation when it exists.
+    /// Older configuration files default to the built-in cleanup when it exists.
     public var defaultProfileID: String {
         config.cleanup.default_profile
             ?? (promptDefinition(for: Self.dictationProfile) == nil ? Self.normalProfile : Self.dictationProfile)
@@ -165,6 +165,7 @@ public struct Settings: Equatable {
 
     public static func profileLabel(_ id: String) -> String {
         if id == normalProfile { return "No cleanup" }
+        if id == dictationProfile { return "Default" }
         let name = id.split(separator: "/").last.map(String.init) ?? id
         return name.replacingOccurrences(of: "_", with: " ")
             .replacingOccurrences(of: "-", with: " ")

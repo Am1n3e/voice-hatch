@@ -1,65 +1,85 @@
 ---
 title: Agent questions
-description: Queue an agent's question and return a spoken answer through an atomic Markdown file.
+description: Queue questions and receive spoken answers as Markdown files.
 ---
 
-An agent can ask you a question without interrupting your current dictation. VoiceHatch stores questions locally and shows the pending count in the menu bar.
+Any agent that can run the VoiceHatch CLI on your Mac and read local files can ask you a question. No harness-specific integration is required. Multiple agents can queue questions concurrently and continue working independently while you decide when to answer.
 
 ## Question format
 
-Write a UTF-8 Markdown file with YAML front matter:
+The agent writes a UTF-8 Markdown file, for example `question.md`:
 
 ```markdown
 ---
-version: 1
-question: Which authentication approach should we use?
+question: What should we prioritize next?
 ---
 
-We're implementing authentication for a new internal API.
+We have two options for the next release:
 
-## Options
-
-- OAuth, consistent with the existing service
-- API keys, simpler for internal clients
+- Improve transcription accuracy
+- Simplify profile management
 ```
 
-`version` must be 1, and `question` must be a nonempty string. The Markdown body is optional read-only context. The file must be at most 1 MiB. VoiceHatch displays the supplied text without executing links, images or embedded HTML.
+The only required front matter field is `question`, a nonempty string. The optional Markdown body provides context. Files must be at most 1 MiB. VoiceHatch shows the supplied content without executing links, images or embedded HTML.
 
-## Queue a question
+## Submit a question
 
 ```sh
 voicehatch ask question.md
 ```
 
-The CLI validates and snapshots the question, queues it atomically, and immediately prints the absolute expected answer path to stdout. It does not wait for an answer or launch the app. The answer path does not exist yet.
+The CLI validates and snapshots the file, adds it to the persistent local queue, and prints the absolute expected answer path to stdout. It returns immediately without creating the answer file, waiting for a response or starting the microphone.
 
-Specify an explicit output path if you want the answer in your workspace:
+To specify the output file, use `--output`. For example, from `/Users/alex/project`:
 
-```sh
-voicehatch ask question.md --output ./answer.md
+```console
+$ voicehatch ask question.md --output ./answer.md
+/Users/alex/project/answer.md
 ```
 
-Relative paths are resolved against the caller's working directory. The parent directory must already exist and be writable. VoiceHatch rejects an existing file, directory, symlink, or a path already reserved by a pending question. Explicit outputs must be outside the queue directory.
-
-Validation errors go to stderr with a nonzero exit code. The input Markdown file is never changed.
+The destination must not exist yet. Relative paths are resolved against the caller's working directory. The parent directory must exist and be writable. Explicit destinations must be outside the queue directory and are reserved for the pending request to prevent collisions. By default, each question receives a unique path.
 
 ## Answer a question
 
-1. Click the VoiceHatch menu bar icon and select a pending question.
-2. Read the question and its context in the panel at the top of the screen. The destination file is shown at the bottom.
-3. Click the microphone or use the dictation shortcut to start recording your answer.
-4. Speak your answer and then click the upward arrow or press the shortcut again to submit.
+1. Click the VoiceHatch menu bar icon to see the pending questions and select one.
+2. Read the question and its context in the panel at the top of your screen. The destination path is shown at the bottom.
+3. Click the microphone or press the dictation shortcut to record your answer.
+4. Once recognized text appears, click the upward arrow or press the shortcut again to submit.
 
-The answer is the finalized English transcript, without AI cleanup, clipboard output or automatic paste. Closing the panel or canceling the recording leaves the question pending. Silence, model failure, a recording limit, or a write conflict never publishes an incomplete answer.
+The answer is the final English transcript, without AI cleanup, clipboard output or automatic paste. Opening a question never starts the microphone. Closing the panel or canceling a recording leaves the question pending.
 
-## Filesystem protocol
+## Read the answer
 
-By default, the returned path is within:
+Once the user submits, VoiceHatch creates the answer file. The agent reads that file:
+
+```console
+$ cat ./answer.md
+Let's prioritize transcription accuracy.
+```
+
+The CLI does not wait. An agent can save the returned path, continue working and check it later, or wait in its own process:
+
+```sh
+answer_path=$(voicehatch ask question.md) || exit 1
+while [ ! -f "$answer_path" ]; do
+  sleep 1
+done
+cat "$answer_path"
+```
+
+Long-running agents can implement their own polling interval or timeout. No file appears until an answer is successfully submitted. A canceled recording does not cancel the queued question.
+
+## Filesystem guarantees
+
+Default answer paths use a unique request ID:
 
 ```text
 ~/.local/state/voicehatch/questions/<request-id>/answer.md
 ```
 
-The queue remains available if VoiceHatch or the agent is restarted. For separate test or runtime environments, set `VOICEHATCH_STATE_DIR` for both the CLI and running application; this is the parent of the `questions/` directory.
+- The queued question is an immutable snapshot of the input file. The source file is unchanged.
+- The queue persists across app and agent restarts. Questions can be answered in any order.
+- VoiceHatch publishes answers atomically, using a temporary file in the destination directory and an exclusive rename. Readers never observe a partially written answer.
+- Existing destinations are never overwritten. If an answer cannot be saved because of a conflict or another failure, the question remains pending. Silence, a failed transcription or a recording limit does not publish an incomplete answer.
 
-Wait for the returned file to appear, then read it as Markdown. VoiceHatch writes a temporary file in the same destination directory, flushes it, and publishes it using an exclusive atomic rename. A reader can never observe a partially written answer at the returned path. Even if another process creates a file after the question is queued, VoiceHatch never overwrites it.
+Set `VOICEHATCH_STATE_DIR` to use a separate queue for development or testing. Both the CLI and running app must use the same value; the `questions/` directory is created inside it.

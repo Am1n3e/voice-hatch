@@ -1,18 +1,26 @@
 ---
 title: VoiceHatch documentation
-description: Learn to use and configure VoiceHatch on your Mac.
+description: Install, use, configure, and integrate VoiceHatch.
 ---
-VoiceHatch is a local-first macOS dictation application. Press a shortcut, speak, and send the resulting text to the application you were using.
 
-VoiceHatch currently supports English streaming transcription, optional local AI cleanup, YAML profiles, and CLI-submitted agent questions. Meeting recording is future work.
+VoiceHatch is an always-free, open-source dictation app for macOS, built on existing open-source technology and AI models. Speech recognition runs locally with FluidAudio and Parakeet. An optional local Ollama model transforms the result to suit your app, use case and available conversation context.
 
-## Start here
+There are no paid tiers, accounts, license keys, analytics or VoiceHatch cloud service. Configuration is file-based, and AI agents can use the same CLI and files as you do.
 
-- [Install VoiceHatch](/docs/getting-started/) — requirements, permissions, and local cleanup setup.
-- [Dictate](/docs/dictation/) — recording controls and automatic output.
-- [Configure VoiceHatch](/docs/configuration/) — the configuration home and defaults.
-- [Build profiles](/docs/profiles/) — prompts, reference material, and application matching.
-- [Use the CLI](/docs/cli/) — initialize, validate, and reload configuration.
-- [Agent questions](/docs/questions/) — queue a question and receive a spoken answer in a Markdown file.
+## Getting started
 
-If something isn't working, see [Troubleshooting](/docs/troubleshooting/).
+- [Installation](/docs/getting-started/) — install or build the app, grant permissions, and set up local models.
+- [Dictation](/docs/dictation/) — record, transform and deliver text.
+
+## Configuration
+
+- [Configuration file](/docs/configuration/) — shortcut, recording settings and model configuration.
+- [Profiles](/docs/profiles/) — app- and use-case-specific prompts, vocabulary and reference information.
+- [Conversation context](/docs/context/) — use visible Slack thread messages when transforming text.
+
+## CLI and agents
+
+- [CLI reference](/docs/cli/) — create profiles, validate and reload configuration, and queue questions.
+- [Agent questions](/docs/questions/) — submit Markdown questions and receive spoken answers in files, across agent harnesses.
+
+See [Troubleshooting](/docs/troubleshooting/) if something isn't working.

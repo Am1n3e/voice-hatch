@@ -1,6 +1,6 @@
 # VoiceHatch
 
-A local-first macOS dictation application with streaming English recognition, optional Ollama cleanup, YAML profiles, and a CLI for configuration and agent questions.
+An always-free, open-source macOS dictation app built on existing open-source technology and AI models. Streaming English recognition, optional local text transformation with Ollama, YAML profiles, and a CLI for people and AI agents. No paid tiers, accounts, analytics, or VoiceHatch cloud service.
 
 See [DESIGN.md](DESIGN.md) for the long-term design, [PHASE_1.md](PHASE_1.md) for the implementation specification, and [CHANGELOG.md](CHANGELOG.md) for release notes.
 
@@ -13,7 +13,7 @@ Requirements: Apple silicon Mac, macOS 14+, Swift 6+, macOS developer command li
 open .build-app/VoiceHatch.app
 ```
 
-The first build fetches Yams and FluidAudio. Development bundles are ad-hoc signed and not notarized. On the development Mac, the dedicated Ollama service is at loopback port 11435 (LaunchAgent `local.transcribe.ollama`), using Qwen 2.5 3B with cloud disabled.
+The first build fetches Yams and FluidAudio. Development bundles are ad-hoc signed and not notarized. For optional text transformation, install Ollama locally and run `ollama pull qwen2.5:3b`. The default endpoint is `http://127.0.0.1:11434`; both the model and endpoint are configurable. See the [installation guide](website/src/content/docs/docs/getting-started.mdx).
 
 Install the bundled development CLI:
 
@@ -21,6 +21,8 @@ Install the bundled development CLI:
 mkdir -p ~/.local/bin
 ln -s "$PWD/.build-app/VoiceHatch.app/Contents/Helpers/voicehatch" ~/.local/bin/voicehatch
 ```
+
+Agents can queue a question with `voicehatch ask question.md` and receive the expected answer file path immediately. See the [agent questions guide](website/src/content/docs/docs/questions.md) for the Markdown format and atomic answer protocol, or the [CLI reference](website/src/content/docs/docs/cli.mdx) for all commands.
 
 ## Documentation and website
 

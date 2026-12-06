@@ -1,45 +1,107 @@
 ---
 import SiteLayout from '../layouts/SiteLayout.astro';
 import WidgetDemo from '../components/WidgetDemo.astro';
-import { architecture, minimumMacOS, dmgUrl } from '../lib/release';
+import WorkflowDiagram from '../components/WorkflowDiagram.astro';
+import { dmgUrl, sourceUrl } from '../lib/release';
+import { defaultConfig } from '../lib/defaults';
 ---
-<SiteLayout>
+<SiteLayout title="VoiceHatch — Give your keyboard and wallet a break.">
   <section class="hero">
     <div class="container hero-grid">
       <div>
-        <div class="eyebrow">Native macOS · Local-first</div>
-        <h1>Speak. Just like that.</h1>
-        <p class="lead">Stop typing what's already on your mind. VoiceHatch turns your speech into text in the app you're using, with optional AI cleanup that runs on your Mac.</p>
+
+        <h1>Give your keyboard and wallet a break.</h1>
+        <p class="lead">VoiceHatch is a simple, always-free, open-source dictation app built on existing open-source technology and AI models. No Pro version, no paywalls, no accounts or license keys, no analytics or data collection, and no cloud. It runs on your Mac and is designed to work with AI agents through a plain CLI and file-based configuration. Enjoy!</p>
         <div class="actions">
-          <a class="button button-primary" href="/download/">{dmgUrl ? 'Download for Mac' : 'Get VoiceHatch'}</a>
+          <a class="button button-primary" href="/download/">{dmgUrl ? 'Download for Mac' : 'Try VoiceHatch'}</a>
           <a class="button button-secondary" href="/docs/getting-started/">Read the docs</a>
         </div>
-        <p class="subtext">{architecture} · macOS {minimumMacOS}+ · English transcription</p>
+
       </div>
       <WidgetDemo/>
     </div>
   </section>
-  <div class="strip"><div class="container strip-inner"><span>On-device recognition</span><span>Application-aware profiles</span><span>Configuration you control</span></div></div>
-  <section class="section">
+
+  <section class="section section-border" id="open-source">
+    <div class="container split">
+      <div><h2>Free and open. Always.</h2></div>
+      <div>
+        <p>VoiceHatch doesn't reinvent speech recognition. It brings existing open-source technology together: FluidAudio and Parakeet for transcription, and Ollama for optional AI cleanup. Everything runs locally.</p>
+        <p>You can inspect the source code, modify it and build it yourself. There will be no paid, closed-source or cloud version of VoiceHatch.</p>
+        <a class="text-link" href={sourceUrl}>View source code</a> · <a class="text-link" href="/privacy/">How your data is handled</a>
+      </div>
+    </div>
+  </section>
+  <section class="section section-border" id="workflow">
     <div class="container">
       <div class="section-title">
-        <div class="eyebrow">A smaller workflow</div>
-        <h2>Think. Speak. Keep working.</h2>
-        <p>One shortcut brings up a discreet recording bar at the top of your screen. Your editor stays in focus.</p>
+
+        <h2>From voice to the right text.</h2>
+        <p>Transcribe what you say, then transform it into text that fits the app, your chosen writing style and the conversation you're having.</p>
       </div>
-      <div class="flow">
-        <article><div class="flow-icon" aria-hidden="true">⌃</div><h3>Start anywhere</h3><p>Press <kbd class="key">⌃ ⌥ Space</kbd> to begin dictating from your active application.</p></article>
-        <article><div class="flow-icon" aria-hidden="true">≋</div><h3>See the words</h3><p>Follow recent words as they are recognized. Pause the microphone whenever you need to.</p></article>
-        <article><div class="flow-icon" aria-hidden="true">✓</div><h3>Send it back</h3><p>Submit to clean and paste into the original text field when possible. Otherwise, the result is on your clipboard.</p></article>
+      <WorkflowDiagram/>
+      <div class="workflow-inputs">
+        <div>
+          <h3>Profiles guide the transformation.</h3>
+          <p>Choose a profile yourself or let VoiceHatch select one based on the active app. Its YAML file can include a prompt, project vocabulary and abbreviations. You can also add a spoken instruction.</p>
+          <a class="text-link" href="/docs/profiles/">How profiles work</a>
+        </div>
+        <div>
+          <h3>Context helps the model understand.</h3>
+          <p>In supported apps, a profile can include conversation context. For example, when dictating a reply in a Slack thread, VoiceHatch can provide the visible thread messages to the local cleanup model so the reply fits the conversation.</p>
+          <a class="text-link" href="/docs/context/">How app context works</a>
+        </div>
+      </div>
+      <div class="transform-example">
+        <h3>Same words, different results.</h3>
+        <div class="transform-source">
+          <strong>Dictated text</strong>
+          <p>“i'll review the draft today send feedback by thursday and share the final version friday”</p>
+        </div>
+        <div class="transform-results">
+          <article>
+            <h3>Slack with thread context</h3>
+            <p>The visible Slack thread is discussing a proposal draft.</p>
+            <blockquote>I’ll review the proposal draft today, send feedback by Thursday, and share the final version on Friday.</blockquote>
+          </article>
+          <article>
+            <h3>Notes</h3>
+            <p>A task-list profile turns the same words into to-do items.</p>
+            <ul class="example-tasks">
+              <li>Review the draft today</li>
+              <li>Send feedback by Thursday</li>
+              <li>Share the final version on Friday</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section class="section section-border" id="configuration">
+    <div class="container split">
+      <div>
+        <h2>Simple file-based configuration.</h2>
+        <p>Built for people and AI agents alike. A plain CLI, YAML for configuration and profiles, and Markdown for agent questions. No settings UI, no unnecessary interfaces to learn.</p>
+        <p>Set your shortcut, microphone, recording limit and default profile in <code>config.yaml</code>. Transcription currently uses Parakeet through FluidAudio. Choose your local Ollama model for text transformation, with control over its endpoint, temperature and timeout.</p>
+        <p>You or your agent can edit, validate and reload the configuration directly. Read, share and version-control it like any other file.</p>
+        <a class="text-link" href="/docs/configuration/">Configuration reference</a> · <a class="text-link" href="/docs/cli/">CLI reference</a>
+      </div>
+      <div>
+        <div class="code-card">
+          <div class="code-title">~/.config/voicehatch/config.yaml</div>
+          <pre><code>{defaultConfig}</code></pre>
+        </div>
+        <div class="code-card terminal"><div class="code-title">Terminal</div><pre><code><span class="code-key">$</span> voicehatch config validate
+<span class="code-key">$</span> voicehatch config reload</code></pre></div>
       </div>
     </div>
   </section>
   <section class="section section-border">
     <div class="container split">
       <div>
-        <div class="eyebrow">Make it yours</div>
+
         <h2>Different apps.<br/>Different words.</h2>
-        <p>Choose how VoiceHatch handles your speech, from plain transcription to app-specific formatting. Profiles live in human-readable YAML files.</p>
+        <p>Choose how VoiceHatch handles your speech, from plain transcription to formatting tailored to your app and use case. Profiles live in human-readable YAML files.</p>
         <ul class="feature-list">
           <li>Define multiple prompts for an application.</li>
           <li>Include project vocabulary and abbreviations.</li>
@@ -63,26 +125,46 @@ import { architecture, minimumMacOS, dmgUrl } from '../lib/release';
       </div>
     </div>
   </section>
-  <section class="section section-border">
+  <section class="section section-border" id="agent-questions">
     <div class="container split">
       <div>
-        <div class="eyebrow">Your Mac is the engine</div>
-        <h2>Local by design.</h2>
-        <p>English speech recognition runs on-device using FluidAudio. Optional cleanup uses your local Ollama service. VoiceHatch processes audio in memory rather than saving recordings.</p>
-        <a class="text-link" href="/privacy/">How your data is handled</a>
+
+        <h2>Let your agent ask.<br/>Answer with your voice.</h2>
+        <p>Multiple AI agents running in the background can ask questions independently, regardless of their framework or harness. Any agent that can run the CLI on your Mac and read local files can use VoiceHatch.</p>
+        <ul class="feature-list">
+          <li>The agent writes a Markdown question with its context and runs <code>voicehatch ask</code>.</li>
+          <li>The CLI queues the question and immediately returns its expected answer file path. The agent can keep working or wait for that file.</li>
+          <li>Review pending questions in your menu bar and answer them whenever you're available.</li>
+          <li>VoiceHatch writes each complete answer atomically to its own file. The requesting agent reads it when it appears.</li>
+        </ul>
+        <a class="text-link" href="/docs/questions/">Learn how agent questions work</a>
       </div>
       <div>
-        <div class="eyebrow">Made for configuration</div>
-        <h2 style="font-size:2.25rem">A CLI, not another settings screen.</h2>
-        <p>Initialize profiles, validate YAML and reload the running app from your terminal.</p>
-        <div class="code-card terminal"><div class="code-title">Terminal</div><pre><code><span class="code-key">$</span> voicehatch profile init email --app Mail
-<span class="code-key">$</span> voicehatch config validate
-<span class="code-key">$</span> voicehatch config reload</code></pre></div>
-        <p style="margin:1rem 0 0"><a class="text-link" href="/docs/cli/">CLI reference</a></p>
+        <div class="code-card">
+          <div class="code-title">question.md</div>
+          <pre><code>---
+<span class="code-key">question:</span> What should we prioritize next?
+---
+
+We have two options for the next release:
+
+- Improve transcription accuracy
+- Simplify profile management</code></pre>
+        </div>
+        <div class="code-card terminal">
+          <div class="code-title">Terminal</div>
+          <pre><code><span class="code-key">$</span> voicehatch ask question.md --output ./answer.md
+/Users/alex/project/answer.md
+
+<span class="code-string"># After the user answers</span>
+<span class="code-key">$</span> cat ./answer.md
+Let's prioritize transcription accuracy.</code></pre>
+        </div>
+        <p style="margin:1rem 0 0">The returned path does not exist until you submit an answer. By default every question gets a unique answer path; use <code>--output</code> to choose a destination.</p>
       </div>
     </div>
   </section>
   <section class="section" style="padding-top:0">
-    <div class="container cta"><div><h2>Give your keyboard a break.</h2><p>VoiceHatch for Apple silicon Macs.</p></div><a href="/download/" class="button button-primary">Get VoiceHatch</a></div>
+    <div class="container cta"><div><h2>Ready to try VoiceHatch?</h2></div><a href="/download/" class="button button-primary">Get VoiceHatch</a></div>
   </section>
 </SiteLayout>

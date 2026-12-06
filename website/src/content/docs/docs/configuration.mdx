@@ -1,13 +1,13 @@
 ---
 title: Configuration
-description: The configuration home and actual default YAML.
+description: Configure recording, local models and defaults in YAML.
 ---
 import { Code } from '@astrojs/starlight/components';
 import { defaultConfig } from '../../../lib/defaults';
 
 ## Configuration home
 
-VoiceHatch creates the following files on first launch:
+VoiceHatch creates these files on first launch:
 
 ```text
 ~/.config/voicehatch/
@@ -17,33 +17,51 @@ VoiceHatch creates the following files on first launch:
     └── slack.yaml
 ```
 
-Choose **Open Config** from the menu bar to open the folder. After editing, choose **Reload Config**, or use the [CLI](/docs/cli/).
+Edit the files directly, or choose **Open Config** in the menu bar to reveal them. After editing, choose **Reload Config** or use the [CLI](/docs/cli/). There is no separate settings UI.
 
-To use a custom directory, set the environment variable `VOICEHATCH_CONFIG_DIR` when running the app and CLI. Both must use the same configuration home for CLI reloads.
-
-Earlier development installations are migrated from `~/.config/transcribe/` or the older `~/Library/Application Support/Transcribe/` if the new home does not exist. The originals are preserved.
+Set `VOICEHATCH_CONFIG_DIR` to use a different configuration home. The app and CLI must use the same directory for reloads.
 
 ## Default config.yaml
 
-This example is sourced from the same default configuration installed by the application.
+<Code code={defaultConfig} lang="yaml" title="~/.config/voicehatch/config.yaml" />
 
-<Code code={defaultConfig} lang="yaml" title="config.yaml" />
+This is the actual default file installed by VoiceHatch, sourced from the application code.
 
-## Fields
+## Recording
 
 | Field | Behavior |
 | --- | --- |
-| `version` | Configuration schema version; currently 1 |
-| `shortcut` | Global dictation shortcut, using modifier names and a key |
-| `recording.input_device` | Default microphone or configured input device name |
-| `recording.max_duration_seconds` | Recording limit, 1–3600 seconds |
-| `transcription.engine` | Fixed to `fluidaudio` |
-| `transcription.model` | Fixed to `parakeet-eou` (English streaming) |
-| `cleanup.provider` | Fixed to `ollama` |
-| `cleanup.default_profile` | Shared named prompt or `normal` |
-| `cleanup.base_url` | Loopback HTTP endpoint for your local Ollama service |
-| `cleanup.model` | Model name installed in Ollama |
-| `cleanup.temperature` | Generation temperature, 0–2 |
-| `cleanup.timeout_seconds` | Cleanup timeout, 1–600 seconds |
+| `version` | Schema version; must be `1` |
+| `shortcut` | Global shortcut, e.g. `ctrl+alt+space` or `cmd+shift+m` |
+| `recording.input_device` | `default` for the system microphone, or a Core Audio input device UID |
+| `recording.max_duration_seconds` | Maximum recording duration, 1–3600 seconds |
 
-The output routing is fixed: safe paste when possible, otherwise clipboard. A successful reload affects future recordings; an active recording keeps the settings it started with.
+Supported shortcut modifiers: `ctrl`/`control`, `alt`/`option`, `shift`, `cmd`/`command`. The final key must be `space` or a letter (`a`–`z`).
+
+## Models and transformation
+
+| Field | Behavior |
+| --- | --- |
+| `transcription.engine` | `fluidaudio` (currently fixed) |
+| `transcription.model` | `parakeet-eou` (currently fixed; English streaming) |
+| `cleanup.provider` | `ollama` (currently fixed) |
+| `cleanup.model` | Name of a locally installed Ollama model, such as `qwen2.5:3b` |
+| `cleanup.base_url` | Loopback HTTP endpoint for your local Ollama service |
+| `cleanup.temperature` | Generation temperature, 0–2 |
+| `cleanup.timeout_seconds` | Request timeout, 1–600 seconds |
+| `cleanup.default_profile` | Global default: shared prompt ID such as `general/dictation`, or `normal` for No cleanup |
+
+Choose any compatible model installed in your local Ollama service. Cloud model names and non-loopback endpoints are not supported. If the selected option is No cleanup and no spoken instruction is added, the model is not called. App-specific defaults and manual selections can override the global default; see [Profiles](/docs/profiles/).
+
+## Apply changes
+
+```sh
+voicehatch config validate
+voicehatch config reload
+```
+
+Reload validates all files. Invalid configuration does not replace the previous settings, and active sessions keep their original configuration.
+
+## Development migration
+
+Older installations migrate configuration from `~/.config/transcribe/` or `~/Library/Application Support/Transcribe/` if the new configuration home does not exist. The original files are preserved.

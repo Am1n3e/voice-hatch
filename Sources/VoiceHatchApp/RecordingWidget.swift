@@ -665,12 +665,14 @@ private struct WidgetView: View {
             }
             if controller.activeQuestion == nil && !controller.isRecordingInstruction {
                 Rectangle().fill(mint.opacity(0.25)).frame(width: 1, height: 13)
-                submissionButton("text.badge.plus", label: "Submit with instruction", detail: "Record a follow-up cleanup prompt") {
+                submissionButton("plus.bubble", label: "Submit, then prompt", detail: "Finalize your dictation and record a spoken instruction") {
                     controller.addInstruction()
                 }
             }
         }
         .background(mint.opacity(0.13), in: RoundedRectangle(cornerRadius: 6))
+        .disabled(!controller.canSubmitRecording)
+        .opacity(controller.canSubmitRecording ? 1 : 0.35)
         .fixedSize()
     }
 
@@ -680,7 +682,7 @@ private struct WidgetView: View {
             action()
         } label: {
             Image(systemName: symbol)
-                .font(.system(size: 11, weight: .semibold))
+                .font(.system(size: symbol == "plus.bubble" ? 13 : 11, weight: .semibold))
                 .foregroundStyle(mint)
                 .frame(width: WidgetLayout.actionWidth, height: 23)
                 .contentShape(Rectangle())

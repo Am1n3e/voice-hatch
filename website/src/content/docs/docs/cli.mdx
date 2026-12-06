@@ -1,57 +1,61 @@
 ---
 title: CLI reference
-description: Manage configuration and submit questions for the user to answer.
+description: Manage YAML configuration and queue agent questions.
 ---
 import { Code } from '@astrojs/starlight/components';
 import { cliHelp } from '../../../lib/defaults';
 
-VoiceHatch includes a command-line tool for configuration and question submission. The CLI itself does not initiate dictation, record audio, or call a model.
+The CLI manages files and submits questions. It does not record audio, start dictation or run a model. You and your agents use the same commands.
 
 ## Installation
 
-The CLI is bundled inside VoiceHatch.app. After installing the app in Applications, link it into a directory on your PATH:
+The CLI is bundled inside VoiceHatch.app. Link it into a directory on your PATH:
 
 ```sh
 mkdir -p ~/.local/bin
 ln -s /Applications/VoiceHatch.app/Contents/Helpers/voicehatch ~/.local/bin/voicehatch
 ```
 
-Ensure `~/.local/bin` is on your shell's PATH. For development builds, use the equivalent path under `.build-app/VoiceHatch.app` in the source checkout.
+For a development build, use `$PWD/.build-app/VoiceHatch.app/Contents/Helpers/voicehatch` from the source checkout instead. Ensure `~/.local/bin` is on your shell's PATH.
 
 ## Commands
 
 <Code code={cliHelp} lang="text" title="voicehatch --help" />
 
-### Initialize
+### profile init
 
 ```sh
-voicehatch profile init email --app Mail
+voicehatch profile init notes --app Notes
 ```
 
-Creates `profiles/email.yaml`, with a starter cleanup prompt and empty reference fields. Omitting `--app` creates a shared profile. The absolute file path is printed to stdout. Existing profile files and auto-selection defaults are never overwritten.
+Creates `profiles/notes.yaml` with a starter prompt and empty reference fields. The absolute path is printed to stdout. Omit `--app` for a shared profile. Existing files and default selections are never overwritten.
 
-Profile names must begin with a lowercase letter or digit and may contain lowercase letters, digits, hyphens and underscores.
+Names must begin with a lowercase letter or digit and contain only lowercase letters, digits, hyphens or underscores. See [Profiles](/docs/profiles/) for the YAML format.
 
-### Validate
+### config validate
 
 ```sh
 voicehatch config validate
 ```
 
-Checks the complete configuration and profiles with the same validator the application uses. Validation is read-only. Errors go to stderr with a nonzero exit code.
+Checks the configuration and all profiles without modifying them. On success, prints the profile and prompt counts. Validation does not confirm that a local model is installed or that the app is running.
 
-### Reload
+### config reload
 
 ```sh
 voicehatch config reload
 ```
 
-Validates the files, requests reload from the running application and waits for its acknowledgment. Both must use the same configuration directory. If validation fails or the app is not running, a nonzero exit code is returned. An invalid configuration does not replace the running app's previous settings.
+Validates the files, requests a reload from the running app and waits for its acknowledgment. Both must use the same configuration home. Invalid configuration leaves the previous settings intact.
 
-## Workflow
+### ask
 
-Initialize a profile, edit the resulting YAML, validate it, and then reload. This is also the recommended workflow for agents editing configuration files on your behalf.
+```sh
+voicehatch ask question.md [--output answer.md]
+```
 
-### Ask a question
+Validates and queues a Markdown question, then immediately prints the absolute expected answer path. The file appears only after the user submits an answer. The agent can continue working or wait for the file. See [Agent questions](/docs/questions/) for the format, examples and filesystem guarantees.
 
-`voicehatch ask question.md [--output answer.md]` validates a Markdown question, queues it and immediately returns the expected answer file path. See [Agent questions](/docs/questions/) for the file format, output guarantees and user interaction.
+## Errors
+
+Commands report failures on stderr and exit nonzero. Invalid command syntax exits with code `2`; other failures use code `1`.

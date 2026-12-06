@@ -1,5 +1,17 @@
 import AppKit
 
+/// Keep the recording badge separate from the template image so macOS can
+/// tint the logo and question count without turning the red dot monochrome.
+@MainActor
+final class RecordingDot: NSView {
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+    override func draw(_ dirtyRect: NSRect) {
+        NSColor.systemRed.setFill()
+        NSBezierPath(ovalIn: bounds).fill()
+    }
+}
+
 /// The website's open hatch and waveform, simplified for a small macOS
 /// status item. A template image adapts to both light and dark menu bars.
 @MainActor

@@ -1,40 +1,41 @@
 ---
 title: Installation
-description: Install VoiceHatch, grant permissions, and prepare optional cleanup.
+description: Install VoiceHatch and prepare local models.
 ---
-import { minimumMacOS, architecture, dmgUrl } from '../../../lib/release';
+import { minimumMacOS, architecture, dmgUrl, sourceUrl } from '../../../lib/release';
 
 ## Requirements
 
 - {architecture} Mac running macOS {minimumMacOS} or later.
 - English speech for dictation.
-- Internet access for the first local speech model download.
-- A running local Ollama service if you want AI cleanup.
+- Internet access for the first speech model download.
+- Ollama only if you want AI text transformation.
 
 ## Install
 
-1. Download VoiceHatch from the [downloads page](/download/).
-2. Open the DMG and drag VoiceHatch into Applications.
-3. Open VoiceHatch. Its icon appears in the menu bar instead of a separate main window.
+{dmgUrl ? <ol><li>Download VoiceHatch from the <a href="/download/">download page</a>.</li><li>Open the DMG and drag VoiceHatch into Applications.</li><li>Open VoiceHatch.</li></ol> : <p>The public DMG is not yet available. You can use the <a href={sourceUrl}>source repository</a> to build a development copy with Swift 6 and the macOS developer command line tools.</p>}
 
-{!dmgUrl && <p>The public signed DMG is not yet published. If you have the source, follow the repository README to build and launch a development copy.</p>}
+{!dmgUrl && <pre><code>{'./scripts/build-app.sh\nopen .build-app/VoiceHatch.app'}</code></pre>}
+
+VoiceHatch appears in the menu bar. There is no main application window or settings interface.
 
 ## Permissions
 
-Start a recording with **Control + Option + Space** and allow microphone access when macOS asks. The speech model is downloaded on first use and cached locally.
+- **Microphone:** start a recording with **Control + Option + Space** (the default shortcut) and allow microphone access when macOS asks.
+- **Accessibility:** select **Enable Auto-Paste…** in the VoiceHatch menu or enable the app in **System Settings → Privacy & Security → Accessibility**. This allows automatic paste and optional app context. Without it, dictation still works and the result is copied to the clipboard.
 
-For automatic text insertion, select **Enable Auto-Paste…** from the VoiceHatch menu or enable VoiceHatch in **System Settings → Privacy & Security → Accessibility**. Without permission, your dictation still appears on the clipboard.
+## Local models
 
-## Optional local cleanup
+On first use, VoiceHatch downloads and caches the English Parakeet speech model through FluidAudio. Later recordings are transcribed on your Mac.
 
-Install [Ollama](https://ollama.com/) and make sure it is running locally. The default cleanup model is Qwen 2.5 3B:
+For optional text transformation, install [Ollama](https://ollama.com/) and start its local service. Download the default cleanup model:
 
 ```sh
 ollama pull qwen2.5:3b
 ```
 
-VoiceHatch uses the loopback endpoint in your configuration. You can change the local model by editing [config.yaml](/docs/configuration/). Choose **No cleanup** in the widget to dictate without Ollama.
+VoiceHatch uses `http://127.0.0.1:11434` by default. You can change the local Ollama model and endpoint in [config.yaml](/docs/configuration/). If you don't want to install Ollama, select **No cleanup** before submitting your dictation.
 
 ## Your first dictation
 
-Focus a field in another app, press **Control + Option + Space**, speak, and press the shortcut again to submit. Read more about [dictation and output](/docs/dictation/).
+Focus a text field in another app, press **Control + Option + Space**, speak, and submit once recognized text appears. See [Dictation](/docs/dictation/) for controls, profiles and output behavior. Install the [CLI](/docs/cli/#installation) if you want to manage files from the terminal or integrate an AI agent.

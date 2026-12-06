@@ -12,7 +12,7 @@ import { defaultConfig } from '../lib/defaults';
       <div>
 
         <h1>Give your keyboard and wallet a break.</h1>
-        <p class="lead">VoiceHatch is a simple, always-free, open-source dictation app built on existing open-source libraries and local AI models. No Pro version, no paywalls, no accounts or license keys, no analytics or data collection, and no cloud. It runs on your Mac and is designed to work with AI agents through a plain CLI and file-based configuration. Enjoy!</p>
+        <p class="lead">VoiceHatch is a simple, always-free, source-available dictation app built on existing open-source libraries and local AI models. No Pro version, no paywalls, no accounts or license keys, no analytics or data collection, and no cloud. It runs on your Mac and is designed to work with AI agents through a plain CLI and file-based configuration. Enjoy!</p>
         <div class="actions">
           <a class="button button-primary" href={sitePath('/download/')}>{dmgUrl ? 'Download for Mac' : 'Try VoiceHatch'}</a>
           <a class="button button-secondary" href={sitePath('/docs/getting-started/')}>Read the docs</a>
@@ -23,13 +23,13 @@ import { defaultConfig } from '../lib/defaults';
     </div>
   </section>
 
-  <section class="section section-border" id="open-source">
+  <section class="section section-border" id="license">
     <div class="container split">
       <div><h2>Free and open. Always.</h2></div>
       <div>
         <p>VoiceHatch doesn't reinvent speech recognition. It brings open-source libraries and local AI models together: FluidAudio and Parakeet for transcription, and Ollama for optional AI cleanup. Everything runs locally.</p>
-        <p>You can inspect the source code, modify it and build it yourself. There will be no paid, closed-source or cloud version of VoiceHatch.</p>
-        <a class="text-link" href={sourceUrl}>View source code</a> · <a class="text-link" href={sourceUrl + '/tree/main/licenses'}>Third-party licenses</a> · <a class="text-link" href={sitePath('/privacy/')}>How your data is handled</a>
+        <p>You can inspect, modify, share and build VoiceHatch yourself under Apache 2.0 with the Commons Clause. Use it freely, including at work. The license restricts selling VoiceHatch or substantially repackaging it as a paid product. There will be no paid, closed-source or cloud version of VoiceHatch.</p>
+        <a class="text-link" href={sourceUrl}>View source code</a> · <a class="text-link" href={sourceUrl + '/blob/main/LICENSE'}>License</a> · <a class="text-link" href={sourceUrl + '/tree/main/licenses'}>Third-party licenses</a> · <a class="text-link" href={sitePath('/privacy/')}>How your data is handled</a>
       </div>
     </div>
   </section>

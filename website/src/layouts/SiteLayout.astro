@@ -2,7 +2,7 @@
 import { sitePath } from '../lib/site-path';
 import '../styles/site.css';
 import { sourceUrl } from '../lib/release';
-const { title = 'VoiceHatch — Give your keyboard and wallet a break.', description = 'Always-free, open-source voice dictation for macOS. Built on open-source libraries and local AI models. No subscriptions, analytics or cloud.' } = Astro.props;
+const { title = 'VoiceHatch — Give your keyboard and wallet a break.', description = 'Always-free, source-available voice dictation for macOS. Built on open-source libraries and local AI models. No subscriptions, analytics or cloud.' } = Astro.props;
 const path = Astro.url.pathname;
 ---
 <!doctype html>
@@ -36,7 +36,7 @@ const path = Astro.url.pathname;
       <div class="container footer-inner">
         <a class="brand" href={sitePath('/')}><img src={sitePath('/voicehatch.svg')} alt="" width="40" height="40"/>VoiceHatch</a>
         <div class="footer-links">
-          <a href={sitePath('/download/')}>Download</a><a href={sitePath('/docs/')}>Documentation</a><a href={sourceUrl}>Source code</a><a href={sitePath('/changelog/')}>Changelog</a><a href={sitePath('/privacy/')}>Privacy</a>
+          <a href={sitePath('/download/')}>Download</a><a href={sitePath('/docs/')}>Documentation</a><a href={sourceUrl}>Source code</a><a href={sourceUrl + '/blob/main/LICENSE'}>License</a><a href={sitePath('/changelog/')}>Changelog</a><a href={sitePath('/privacy/')}>Privacy</a>
         </div>
 
       </div>

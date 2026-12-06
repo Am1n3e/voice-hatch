@@ -39,7 +39,8 @@ iconutil -c icns "$icon_work/VoiceHatch.iconset" -o "$app_dir/Contents/Resources
 # Include the checked-in third-party licenses and model attributions.
 license_dir="$app_dir/Contents/Resources/Licenses"
 mkdir -p "$license_dir"
-cp licenses/* "$license_dir/"
+install -m 0644 licenses/* "$license_dir/"
+install -m 0644 LICENSE "$license_dir/VoiceHatch-LICENSE.txt"
 # Ad-hoc signing is sufficient for a local development bundle.
 codesign --force --sign - "$app_dir/Contents/Helpers/voicehatch" >/dev/null
 codesign --force --sign - "$app_dir" >/dev/null

@@ -24,4 +24,4 @@ Licensed by NVIDIA Corporation under the NVIDIA Open Model License. The authorit
 
 Qwen is licensed under the Qwen RESEARCH LICENSE AGREEMENT, Copyright (c) Alibaba Cloud. All Rights Reserved. This license restricts the 3B model to non-commercial research or evaluation without a separate commercial license. VoiceHatch only stores the selected model's name in `config.yaml`; it does not redistribute its weights. Users can select other local models and should check the applicable terms. See the [model configuration examples](https://am1n3e.github.io/voice-hatch/docs/configuration/#local-model-options).
 
-These are third-party licenses, not a license for the VoiceHatch source code itself.
+These components retain their own licenses. The [VoiceHatch source license](../LICENSE) is Apache 2.0 with the Commons Clause; a copy is included in new app builds as `VoiceHatch-LICENSE.txt`.

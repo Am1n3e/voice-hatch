@@ -80,7 +80,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             description = result == .pasted ? "VoiceHatch — pasted" : "VoiceHatch — copied"
         case .error: symbol = "exclamationmark.circle"; description = "VoiceHatch — error"
         }
-        let image = NSImage(systemSymbolName: symbol, accessibilityDescription: description)
+        let image = state == .idle && configError == nil
+            ? MenuBarIcon.idle(accessibilityDescription: description)
+            : NSImage(systemSymbolName: symbol, accessibilityDescription: description)
         image?.isTemplate = true
         statusItem?.button?.image = image
         statusItem?.button?.toolTip = description

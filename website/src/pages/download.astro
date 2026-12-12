@@ -1,7 +1,7 @@
 ---
 import { sitePath } from '../lib/site-path';
 import SiteLayout from '../layouts/SiteLayout.astro';
-import { architecture, minimumMacOS, version, dmgIsPreview, sourceUrl } from '../lib/release';
+import { architecture, minimumMacOS, version, dmgIsPreview, releasesUrl, sourceUrl } from '../lib/release';
 ---
 <SiteLayout title="Install VoiceHatch">
   <section class="container page narrow">
@@ -37,6 +37,6 @@ import { architecture, minimumMacOS, version, dmgIsPreview, sourceUrl } from '..
       <li><strong>Microphone (required):</strong> prompted on your first recording so VoiceHatch can capture your voice.</li>
       <li><strong>Accessibility (optional):</strong> enables automatic paste into the focused text field, selected-text context for cleanup, and Slack thread context. Enable it in <strong>System Settings → Privacy &amp; Security → Accessibility</strong> or via <strong>Enable Auto-Paste…</strong> in the menu bar. <strong>Without it:</strong> dictation and cleanup still work normally—every result is copied to your clipboard so you can paste manually with <strong>Command + V</strong> (or use <strong>Copy Last Result</strong>), while selected-text and Slack thread context are skipped.</li>
     </ul>
-    <div class="actions"><a href={sitePath('/docs/')} class="button button-secondary">Documentation</a><a href={sitePath('/docs/#build-from-source')} class="text-link">Build from source</a><a href={sitePath('/changelog/')} class="text-link">Release notes</a></div>
+    <div class="actions"><a href={sitePath('/docs/')} class="button button-secondary">Documentation</a><a href={sitePath('/docs/#build-from-source')} class="text-link">Build from source</a><a href={releasesUrl} class="text-link">Release notes</a></div>
   </section>
 </SiteLayout>

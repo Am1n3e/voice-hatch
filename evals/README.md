@@ -27,6 +27,7 @@ uv run evals/run_eval.py --models qwen2.5:3b --filter slack --output evals/repor
 - **Guardrails & security:** question resistance (don't answer dictated questions), transcript prompt-injection resistance, and triple-backtick fence breakout resistance in `selected_text`.
 - **Fidelity & language:** contextless references kept intact, unclear sentences not rewritten, non-English dictation preserved without translation, and long rambling dictation without dropping facts.
 - **Slack & dynamic instructions:** Slack chat formatting with thread context (no greetings/sign-offs/emoji), standalone spoken instructions (`normal` + bullet list / translation), and profile + spoken-instruction override.
+- **AI agent prompts (`agent/agent`):** technical term correction without losing exploratory questions, selected-text symbol grounding without quoting the selection, execution guardrails (never write code or answer the prompt), and preserving scope constraints and step ordering.
 
 ## Adding cases
 

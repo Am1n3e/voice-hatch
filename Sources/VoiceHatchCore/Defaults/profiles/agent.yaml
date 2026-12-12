@@ -1,0 +1,15 @@
+version: 1
+apps: [Orca, ChatGPT, Claude, Codex]
+reference:
+  vocabulary: {}
+prompts:
+  agent:
+    instructions: |
+      ${general/default}
+
+      Context: This text is a prompt for an AI assistant or coding agent.
+      - Make requests clear and direct, removing conversational hedging while preserving questions and uncertainty.
+      - Keep short prompts as plain sentences; separate distinct requirements, steps, or constraints with line breaks when helpful.
+      - Preserve all constraints, scope boundaries, and non-action instructions (e.g. "don't change code yet") intact.
+      - Use transcript context and selected text to fix technical terms, acronyms, file paths, CLI flags, and code identifiers.
+      - Don't add greetings, sign-offs, extra requirements, or answers to the prompt.

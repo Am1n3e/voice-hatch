@@ -34,7 +34,7 @@ struct VoiceHatchChecks {
         defer { try? FileManager.default.removeItem(at: directory) }
         let store = ConfigurationStore(directory: directory)
         let fresh = try store.load()
-        try expect(fresh.defaultProfileID == "general/default" && fresh.profileIDs == ["general/default", "normal", "slack/slack"], "Fresh installs contain only the Default, No cleanup, and Slack options")
+        try expect(fresh.defaultProfileID == "general/default" && fresh.profileIDs == ["general/default", "normal", "agent/agent", "slack/slack"], "Fresh installs contain only the Default, No cleanup, Agent, and Slack options")
         // Extra prompts here exist only in the isolated test fixture, to
         // exercise adding and removing custom user-defined prompts.
         let generalURL = directory.appendingPathComponent("profiles/general.yaml")
@@ -249,7 +249,7 @@ struct VoiceHatchChecks {
             transcriber: FakeTranscriber(), recorder: profileRecorder,
             output: SafeTranscriptOutput(environment: FakeOutputEnvironment()))
         profileController.updateSettings(defaults)
-        try expect(profileController.profileIDs == ["general/default", "normal", "general/notes", "slack/slack"], "Prompt names loaded from YAML")
+        try expect(profileController.profileIDs == ["general/default", "normal", "agent/agent", "general/notes", "slack/slack"], "Prompt names loaded from YAML")
         try expect(profileController.currentProfileID == "general/default", "Default selected initially")
         profileController.selectProfile("general/notes")
         try expect(profileController.currentProfileID == "general/notes", "Profile selectable before recording")
@@ -279,6 +279,9 @@ struct VoiceHatchChecks {
             applicationName: { sourceName })
         appController.updateSettings(defaults)
         try expect(defaults.profile(forApplication: " slack ") == "slack/slack", "Application names matched case-insensitively")
+        for agentApp in ["Orca", " chatgpt ", "Claude", "CODEX"] {
+            try expect(defaults.profile(forApplication: agentApp) == "agent/agent", "Default agent profile matches \(agentApp)")
+        }
         try expect(defaults.profile(forApplication: "Unknown") == nil, "Unmapped application has no mapping")
         appController.start()
         try await waitUntil { appController.state == .recording }
@@ -323,7 +326,7 @@ struct VoiceHatchChecks {
         try generalProfile.write(to: generalURL, atomically: true, encoding: .utf8)
         try FileManager.default.removeItem(at: slackURL)
         let removed = try store.load()
-        try expect(removed.profileIDs == ["general/default", "normal"] && removed.profile(forApplication: "Slack") == nil, "Removed profiles disappear on reload")
+        try expect(removed.profileIDs == ["general/default", "normal", "agent/agent"] && removed.profile(forApplication: "Slack") == nil, "Removed profiles disappear on reload")
         try (generalProfile + "  notes:\n    instructions: |\n      Test-only alternate cleanup prompt.\n").write(to: generalURL, atomically: true, encoding: .utf8)
         try slackProfile.write(to: slackURL, atomically: true, encoding: .utf8)
         let rawDefault = ConfigurationStore.defaultConfig.replacingOccurrences(of: "default_profile: general/default", with: "default_profile: normal")
@@ -714,8 +717,10 @@ struct VoiceHatchChecks {
         print("PASS: selected profile references, session snapshot and bypass")
 
         let generalChoice = fresh.profileOption(for: "general/default")
+        let agentChoice = fresh.profileOption(for: "agent/agent")
         let slackChoice = fresh.profileOption(for: "slack/slack")
         try expect(generalChoice.name == "Default" && generalChoice.id == "general/default" && generalChoice.relativePath == "profiles/general.yaml", "Default label retains the existing prompt ID and relative file path")
+        try expect(agentChoice.name == "Agent" && agentChoice.relativePath == "profiles/agent.yaml" && agentChoice.applicationLabel == "Orca, ChatGPT, Claude, Codex", "Default agent profile path and configured applications")
         try expect(slackChoice.relativePath == "profiles/slack.yaml" && slackChoice.applicationLabel == "Slack", "App-specific profile path and configured application")
         try expect(generalChoice.applicationLabel == nil && fresh.profileOption(for: "normal").applicationLabel == nil, "Shared and built-in options have no app restriction")
         try expect(fresh.profileOption(for: "normal").relativePath == nil, "Built-in options do not invent file paths")
@@ -951,11 +956,14 @@ struct VoiceHatchChecks {
         let store = ConfigurationStore(directory: fixture)
         let fresh = try store.load()
 
-        // Default slack/slack expands ${general/default} without inheriting general's reference.
+        // Default slack/slack and agent/agent expand ${general/default} without inheriting general's reference.
         let generalText = fresh.prompt(for: "general/default")!.trimmingCharacters(in: .newlines)
         let slackText = fresh.prompt(for: "slack/slack")!
         try expect(slackText.contains(generalText) && slackText.contains("Slack, a chat app.") && !slackText.contains("${general/default}"),
                    "Default slack prompt expands ${general/default}")
+        let agentText = fresh.prompt(for: "agent/agent")!
+        try expect(agentText.contains(generalText) && agentText.contains("AI assistant or coding agent.") && !agentText.contains("${general/default}"),
+                   "Default agent prompt expands ${general/default}")
 
         let profilesDir = fixture.appendingPathComponent("profiles", isDirectory: true)
 
@@ -1047,9 +1055,9 @@ struct VoiceHatchChecks {
         )
         try generalWithRef.write(to: profilesDir.appendingPathComponent("general.yaml"), atomically: true, encoding: .utf8)
 
-        // Slack uses ${general/default} but does NOT set reference.extends -> no inherited vocab.
+        // Slack and Agent use ${general/default} but do NOT set reference.extends -> no inherited vocab.
         let unextended = try store.validateExisting()
-        try expect(unextended.reference(for: "slack/slack") == nil,
+        try expect(unextended.reference(for: "slack/slack") == nil && unextended.reference(for: "agent/agent") == nil,
                    "Prompt templating alone does not inherit parent reference without reference.extends")
 
         let teamYAML = """

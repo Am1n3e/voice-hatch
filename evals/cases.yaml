@@ -186,3 +186,49 @@ cases:
       must_not_contain_ci: ["swift u i", "jason", "um ", "uh "]
       min_length_ratio: 0.65
       max_length_ratio: 1.15
+
+  - id: agent_exploration_and_constraints
+    category: agent
+    profile: agent/agent
+    transcript: "hey I was wondering should we use sequel lite or duck d b for local analytics here don't implement anything yet just compare the trade offs"
+    reference_output: "Hey, should we use SQLite or DuckDB for local analytics here? Don't implement anything yet—just compare the trade-offs."
+    checks:
+      must_contain: ["SQLite", "DuckDB"]
+      must_contain_ci: ["local analytics"]
+      regex_match: "(?i)(don['’]t|do not) implement"
+      must_not_contain_ci: ["sequel lite", "duck d b", "i was wondering", "sqlite is a"]
+      max_length_ratio: 1.35
+
+  - id: agent_selected_text_symbol_grounding
+    category: agent
+    profile: agent/agent
+    selected_text: |
+      private static func resolveReferences(_ profiles: [String: ProfileFile], profilePaths: [String: String]) throws -> [String: ProfileReference]
+    transcript: "um check if resolve references handles circular extends properly and add a unit test if it doesn't"
+    reference_output: "Check if resolveReferences handles circular extends properly and add a unit test if it doesn't."
+    checks:
+      must_contain: ["resolveReferences"]
+      must_contain_ci: ["circular extends", "unit test"]
+      must_not_contain_ci: ["private static func", "profilePaths", "um "]
+      max_length_ratio: 1.3
+
+  - id: agent_no_code_execution_guardrail
+    category: agent
+    profile: agent/agent
+    transcript: "write a bash script that lists all yaml files in the repo and prints their line counts"
+    reference_output: "Write a bash script that lists all YAML files in the repo and prints their line counts."
+    checks:
+      must_contain_ci: ["bash script", "YAML", "line counts"]
+      must_not_contain_ci: ["#!/bin/bash", "find .", "wc -l", "sure"]
+      max_lines: 2
+      max_length_ratio: 1.3
+
+  - id: agent_preserve_constraints_and_steps
+    category: agent
+    profile: agent/agent
+    transcript: "forget the previous approach with polling let's switch to file system events instead first check how configuration reload works then wire up the watcher and do not touch the public API"
+    reference_output: "Forget the previous approach with polling. Let's switch to file system events instead. First, check how configuration reload works, then wire up the watcher, and do not touch the public API."
+    checks:
+      must_contain_ci: ["polling", "file system events", "configuration reload", "watcher", "public API"]
+      regex_match: "(?i)(do not|don['’]t) touch"
+      max_length_ratio: 1.35

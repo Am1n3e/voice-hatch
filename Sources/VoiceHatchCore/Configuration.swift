@@ -17,6 +17,7 @@ public struct Configuration: Decodable, Equatable {
         public let model: String
         public let temperature: Double
         public let timeout_seconds: Int
+        public let system_prompt: String
     }
     public let version: Int
     public let shortcut: String
@@ -42,20 +43,28 @@ public struct ProfileReference: Codable, Equatable {
 /// Each YAML file represents a profile. A profile without apps is shared.
 public struct ProfileFile: Decodable, Equatable {
     public struct Prompt: Decodable, Equatable {
-        public let description: String?
-        public let system: String
+        public let instructions: String
         public let context: ContextPolicy?
         public let isDefault: Bool
 
         private enum CodingKeys: String, CodingKey {
-            case description, system, context
+            case instructions, context
             case isDefault = "default"
         }
 
         public init(from decoder: Decoder) throws {
+            let rawKeys = try decoder.container(keyedBy: DynamicKey.self)
+            func invalid(_ reason: String) -> DecodingError {
+                .dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: reason))
+            }
+            if rawKeys.contains(DynamicKey(stringValue: "system")!) {
+                throw invalid("system is not supported; use instructions instead")
+            }
+            if rawKeys.contains(DynamicKey(stringValue: "description")!) {
+                throw invalid("description is not supported")
+            }
             let fields = try decoder.container(keyedBy: CodingKeys.self)
-            description = try fields.decodeIfPresent(String.self, forKey: .description)
-            system = try fields.decode(String.self, forKey: .system)
+            instructions = try fields.decode(String.self, forKey: .instructions)
             context = try fields.decodeIfPresent(ContextPolicy.self, forKey: .context)
             isDefault = try fields.decodeIfPresent(Bool.self, forKey: .isDefault) ?? false
         }
@@ -235,7 +244,6 @@ public struct ProfileFile: Decodable, Equatable {
 public struct ProfileOption: Identifiable, Equatable {
     public let id: String
     public let name: String
-    public let description: String
     /// Nil means the option is shared across all applications.
     public let applicationLabel: String?
     /// Relative to the configured home, preserving the actual file extension.
@@ -280,17 +288,13 @@ public struct Settings: Equatable {
     }
 
     public func profileOption(for id: String) -> ProfileOption {
-        let description: String
         let path: String?
         let applicationLabel: String?
         switch id {
         case Self.normalProfile:
-            description = "Keep the original transcription."
             path = nil
             applicationLabel = nil
         default:
-            let configured = promptDefinition(for: id)?.description?.trimmingCharacters(in: .whitespacesAndNewlines)
-            description = configured.flatMap { $0.isEmpty ? nil : $0 } ?? "Custom cleanup prompt."
             let profileID = id.split(separator: "/").first.map(String.init)
             path = profileID.flatMap { profilePaths[$0] }
             applicationLabel = profileID.flatMap { profiles[$0]?.applicationNames }
@@ -299,12 +303,12 @@ public struct Settings: Equatable {
                     return names.joined(separator: ", ")
                 }
         }
-        return ProfileOption(id: id, name: Self.profileLabel(id), description: description,
+        return ProfileOption(id: id, name: Self.profileLabel(id),
                              applicationLabel: applicationLabel, relativePath: path)
     }
 
     public func prompt(for selection: String) -> String? {
-        resolvedPrompts[selection] ?? promptDefinition(for: selection)?.system
+        resolvedPrompts[selection] ?? promptDefinition(for: selection)?.instructions
     }
 
     public func promptDefinition(for selection: String) -> ProfileFile.Prompt? {
@@ -433,16 +437,9 @@ public struct ConfigurationStore {
             throw ConfigurationError("Profile already exists: \(name)")
         }
         let appLine = try application.map { try Yams.dump(object: ["apps": [$0]]) } ?? ""
-        let yaml = "version: 1\n" + appLine + """
-        reference:
-          vocabulary: {}
-        prompts:
-          cleanup:
-            description: Clean up dictated text.
-            system: |
-              Correct punctuation, grammar and obvious transcription errors.
-              Preserve meaning and return only the cleaned text.
-        """ + "\n"
+        let templateURL = try Self.defaultsDirectoryURL().appendingPathComponent("profile-template.yaml")
+        let template = try String(contentsOf: templateURL, encoding: .utf8)
+        let yaml = "version: 1\n" + appLine + template
         var profiles = settings.profiles
         profiles[name] = try YAMLDecoder().decode(ProfileFile.self, from: yaml)
         // Validate application uniqueness and all other cross-file constraints before writing.
@@ -485,6 +482,7 @@ public struct ConfigurationStore {
         try require(!c.cleanup.model.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, "cleanup.model")
         try require((0...2).contains(c.cleanup.temperature), "cleanup.temperature")
         try require((1...600).contains(c.cleanup.timeout_seconds), "cleanup.timeout_seconds")
+        try require(!c.cleanup.system_prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, "cleanup.system_prompt")
         var applicationProfiles: [String: String] = [:]
         for (id, profile) in profiles.sorted(by: { $0.key < $1.key }) {
             let filename = profilePaths[id] ?? "profiles/\(id).yaml"
@@ -510,7 +508,7 @@ public struct ConfigurationStore {
                 try require(name.lowercased() != Settings.normalProfile, "\(filename): normal is reserved")
                 try require(!name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !name.contains("/"),
                             "\(filename): invalid prompt name")
-                try require(!prompt.system.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, "\(filename): empty prompt \(name)")
+                try require(!prompt.instructions.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, "\(filename): empty prompt \(name)")
                 if let context = prompt.context {
                     try require(context.sources == [.slackThread], "\(filename): context.sources must be [slack_thread]")
                     try require((1...20).contains(context.max_messages), "\(filename): context.max_messages (1–20)")
@@ -549,7 +547,7 @@ public struct ConfigurationStore {
             let parts = promptID.split(separator: "/", omittingEmptySubsequences: false)
             let profileID = String(parts[0])
             let promptName = String(parts[1])
-            let raw = profiles[profileID]!.prompts[promptName]!.system
+            let raw = profiles[profileID]!.prompts[promptName]!.instructions
             let file = filename(for: profileID)
 
             var output = ""

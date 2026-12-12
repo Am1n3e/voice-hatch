@@ -19,7 +19,7 @@ private enum WidgetLayout {
     static let gap: CGFloat = 5
     static let profileNameWidth: CGFloat = 68
     static let appNameWidth: CGFloat = 60
-    static let menuRowHeight: CGFloat = 34
+    static let menuRowHeight: CGFloat = 26
     static let menuHeaderHeight: CGFloat = 19
     static let menuPadding: CGFloat = 4
     static let maxMenuRows = 7
@@ -724,35 +724,24 @@ private struct ProfileMenuRow: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 8) {
-                VStack(alignment: .leading, spacing: 1) {
-                    HStack(spacing: 8) {
-                        Text(option.name)
-                            .font(.system(size: 11, weight: .medium))
-                            .foregroundStyle(selected ? tint : .white.opacity(0.92))
-                            .lineLimit(1)
-                            .layoutPriority(1)
-                        Spacer(minLength: 0)
-                        Text(option.relativePath ?? "Built-in")
-                            .font(option.relativePath == nil ? .system(size: 9.5) : .system(size: 9, design: .monospaced))
-                            .foregroundStyle(.white.opacity(0.45))
-                            .lineLimit(1)
-                            .truncationMode(.middle)
-                    }
-                    HStack(spacing: 8) {
-                        Text(option.description)
-                            .font(.system(size: 10))
-                            .foregroundStyle(.white.opacity(0.58))
-                            .lineLimit(1)
-                        Spacer(minLength: 0)
-                        Text(option.applicationLabel ?? "All apps")
-                            .font(.system(size: 9.5, weight: .medium))
-                            .foregroundStyle(option.applicationLabel == nil ? .white.opacity(0.38) : tint.opacity(0.75))
-                            .lineLimit(1)
-                            .truncationMode(.tail)
-                            .frame(maxWidth: 156, alignment: .trailing)
-                            .layoutPriority(1)
-                    }
-                }
+                Text(option.name)
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(selected ? tint : .white.opacity(0.92))
+                    .lineLimit(1)
+                    .layoutPriority(1)
+                Text(option.relativePath ?? "Built-in")
+                    .font(option.relativePath == nil ? .system(size: 9.5) : .system(size: 9, design: .monospaced))
+                    .foregroundStyle(.white.opacity(0.45))
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                Spacer(minLength: 0)
+                Text(option.applicationLabel ?? "All apps")
+                    .font(.system(size: 9.5, weight: .medium))
+                    .foregroundStyle(option.applicationLabel == nil ? .white.opacity(0.38) : tint.opacity(0.75))
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .frame(maxWidth: 156, alignment: .trailing)
+                    .layoutPriority(1)
                 Image(systemName: "checkmark")
                     .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(tint)
@@ -771,9 +760,9 @@ private struct ProfileMenuRow: View {
         }
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
-        .help("\(option.name) — \(option.description) · \(option.relativePath ?? "Built-in") · \(option.applicationLabel ?? "All apps")")
+        .help("\(option.name) · \(option.relativePath ?? "Built-in") · \(option.applicationLabel ?? "All apps")")
         .accessibilityLabel(option.name)
-        .accessibilityHint("\(option.description) · \(option.relativePath ?? "Built-in") · \(option.applicationLabel ?? "All apps")")
+        .accessibilityHint("\(option.relativePath ?? "Built-in") · \(option.applicationLabel ?? "All apps")")
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }

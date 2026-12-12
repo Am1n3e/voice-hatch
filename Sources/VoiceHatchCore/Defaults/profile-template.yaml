@@ -1,0 +1,7 @@
+reference:
+  vocabulary: {}
+prompts:
+  cleanup:
+    instructions: |
+      Correct punctuation, grammar and obvious transcription errors.
+      Preserve meaning and return only the cleaned text.

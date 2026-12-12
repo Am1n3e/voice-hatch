@@ -14,7 +14,7 @@ A prompt ID uses the format `filename/prompt_name`, without the file extension. 
 - **Default** (`general/default`) is the installed general-purpose prompt.
 - **No cleanup** (`normal`) is built in and does not require a profile file. Direct submission bypasses Ollama.
 - In an app-specific profile, add `default: true` to a prompt to make it the default for every listed app. If no prompt sets `default: true`, the first prompt in the file is used as the default.
-- A manual choice in the widget overrides the default for that recording. The selector shows shared prompts and prompts for the source app, with descriptions and relative file paths.
+- A manual choice in the widget overrides the default for that recording. The selector shows shared prompts and prompts for the source app, with relative file paths.
 
 ## Create a profile
 
@@ -25,15 +25,13 @@ version: 1
 apps: [Notes]
 prompts:
   tasks:
-    description: Turn dictation into actionable tasks.
-    system: |
+    instructions: |
       Break the dictated text into a list of actionable to-do items.
       Preserve any deadlines and do not invent new tasks.
       Return only the list.
   concise:
     default: true
-    description: Concise notes.
-    system: |
+    instructions: |
       Clean up the text concisely without changing its meaning.
       Return only the transformed text.
 ```
@@ -50,13 +48,12 @@ Shared profiles omit `apps` and use `cleanup.default_profile` in [config.yaml](/
 
 ## Reuse prompts
 
-Include another prompt's text inside `system` using `${profile/prompt}`:
+Include another prompt's text inside `instructions` using `${profile/prompt}`:
 
 ```yaml
 prompts:
   slack:
-    description: Conversational messages with thread context.
-    system: |
+    instructions: |
       ${general/default}
 
       Context: This message is for Slack, a chat app.
@@ -66,7 +63,7 @@ prompts:
 
 Prompt references always use the explicit two-part `profile/prompt` form (for example, `${general/default}`). They expand recursively and are validated by `voicehatch config validate` (missing prompts and circular references are rejected). Tokens without a `/` such as `${HOME}` are left unchanged; prefix with a backslash (`\${general/default}`) to emit a literal token.
 
-Prompt templating only includes prompt text—`context`, `description`, and `reference` stay independent.
+Prompt templating only includes prompt text—`context` and `reference` stay independent.
 
 ## Reference vocabulary
 

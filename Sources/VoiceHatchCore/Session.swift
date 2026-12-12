@@ -263,9 +263,10 @@ public final class SessionController: ObservableObject {
                     }
                     text = original
                     if let base = currentProfilePrompt {
-                        prompt = base + "\n\nAdditional spoken instruction (takes precedence over the profile's formatting directions if they conflict):\n" + transcript + "\n\nApply the instruction to the supplied text. Return only the result."
+                        prompt = base.trimmingCharacters(in: .whitespacesAndNewlines)
+                            + "\n\nAdditional spoken instruction (takes precedence if rules conflict):\n" + transcript
                     } else {
-                        prompt = transcript + "\n\nApply this instruction to the supplied text. Return only the result."
+                        prompt = transcript
                     }
                 } else {
                     text = transcript

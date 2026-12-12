@@ -41,6 +41,7 @@ defaults_dir="$app_dir/Contents/Resources/Defaults"
 rm -rf "$defaults_dir"
 mkdir -p "$defaults_dir/profiles"
 install -m 0644 Sources/VoiceHatchCore/Defaults/config.yaml "$defaults_dir/config.yaml"
+install -m 0644 Sources/VoiceHatchCore/Defaults/profile-template.yaml "$defaults_dir/profile-template.yaml"
 install -m 0644 Sources/VoiceHatchCore/Defaults/profiles/*.yaml "$defaults_dir/profiles/"
 # Include the checked-in third-party licenses and model attributions.
 license_dir="$app_dir/Contents/Resources/Licenses"

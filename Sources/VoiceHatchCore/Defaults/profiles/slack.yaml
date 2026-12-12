@@ -4,12 +4,11 @@ reference:
   vocabulary: {}
 prompts:
   slack:
-    description: Conversational messages with thread context.
     context:
       sources: [slack_thread]
       max_messages: 8
       max_chars: 4000
-    system: |
+    instructions: |
       ${general/default}
 
       Context: This message is for Slack, a chat app.

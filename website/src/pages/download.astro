@@ -19,7 +19,7 @@ import { architecture, minimumMacOS, version, dmgIsPreview, sourceUrl } from '..
       <div class="code-title">Terminal (optional)</div>
       <pre><code><span class="code-key">$</span> brew install ollama
 <span class="code-key">$</span> brew services start ollama
-<span class="code-key">$</span> ollama pull qwen3.5:2b-q4_K_M</code></pre>
+<span class="code-key">$</span> ollama pull granite4.1:3b</code></pre>
     </div>
     <p style="margin-top:1rem">Skipping Ollama? Select <strong>No cleanup</strong> in the widget (or set <code>cleanup.default_profile: normal</code> in <code>config.yaml</code>). See <a href={sitePath('/docs/configuration/#local-model-options')}>local model options</a> for other models and licenses.</p>
 
@@ -30,7 +30,7 @@ import { architecture, minimumMacOS, version, dmgIsPreview, sourceUrl } from '..
 <span class="code-key">$</span> brew install --cask am1n3e/voice-hatch/voicehatch</code></pre>
     </div>
     {dmgIsPreview && <div class="notice"><strong>Ad-hoc signed — not notarized.</strong> VoiceHatch is not signed with an Apple Developer ID. On first launch, allow it in <strong>System Settings → Privacy &amp; Security</strong> or run <code>xattr -rd com.apple.quarantine /Applications/VoiceHatch.app</code>.</div>}
-    <p>Open VoiceHatch from Applications (it runs in the menu bar) and press <strong>Control + Option + Space</strong> to dictate. If you installed Ollama, set <code>cleanup.model</code> in <code>~/.config/voicehatch/config.yaml</code> and run <code>voicehatch config reload</code>. Update later with <code>brew upgrade --cask voicehatch</code>.</p>
+    <p>Open VoiceHatch from Applications (it runs in the menu bar) and press <strong>Control + Option + Space</strong> to dictate. The default <code>config.yaml</code> uses <code>granite4.1:3b</code>; if you pulled a different model, update <code>cleanup.model</code> in <code>~/.config/voicehatch/config.yaml</code> and run <code>voicehatch config reload</code>. Update later with <code>brew upgrade --cask voicehatch</code>.</p>
 
     <h2>3. Permissions</h2>
     <ul>

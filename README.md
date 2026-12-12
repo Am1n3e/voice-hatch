@@ -27,7 +27,7 @@ Requires an Apple silicon Mac running macOS 14 or later.
 ```sh
 brew install ollama
 brew services start ollama
-ollama pull qwen3.5:2b-q4_K_M
+ollama pull granite4.1:3b
 ```
 
 See the [Ollama setup guide](https://am1n3e.github.io/voice-hatch/docs/#install-ollama) and [local model options](https://am1n3e.github.io/voice-hatch/docs/configuration/#local-model-options) for details. If you skip Ollama, select **No cleanup** in the widget (or set `cleanup.default_profile: normal` in `~/.config/voicehatch/config.yaml`).
@@ -54,6 +54,27 @@ Open VoiceHatch from Applications (it runs in the menu bar) and press **Control 
 - **Microphone (required):** prompted on your first recording so VoiceHatch can capture your voice.
 - **Accessibility (optional):** adds automatic paste into the focused text field, selected-text context for cleanup, and Slack thread context. Enable it in **System Settings → Privacy & Security → Accessibility** (or via **Enable Auto-Paste…** in the menu bar).
   - **Without Accessibility permission:** dictation and cleanup still work normally. Every result is copied to your clipboard—press **Command + V** to paste manually (or use **Copy Last Result** in the menu bar), while selected-text and Slack thread context are skipped. Dismiss the one-time macOS prompt if you prefer clipboard-only mode; you can enable Accessibility later at any time.
+
+## Local model benchmark
+
+Measured with [evals/run_eval.py](evals/run_eval.py) across 15 VoiceHatch cases (fillers, acronyms, `reference.vocabulary`, Slack thread context, spoken instructions, non-English preservation, and prompt-injection resistance) on an Apple M3 Pro (18 GB) using Ollama `0.40.16` (`temperature: 0.0`, `think: false`):
+
+| Model | Pass | Hygiene | RAM (GiB) | Avg (ms) | p50 (ms) | Avg tok/s | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `gemma4:e2b` | **14/15 (93%)** | 15/15 | 7.04 | **284** | **234** | 73.2 | Best accuracy & fastest; resisted both prompt injections; heavy RAM due to multimodal encoders. |
+| `granite4.1:3b` | **11/15 (73%)** | 15/15 | 2.33 | 507 | 460 | 57.3 | Best ~2 GiB model (1 miss was a narrow no-break space in `120 milliseconds`). Vulnerable to prompt injection. |
+| `granite4:3b` | 10/15 (67%) | 14/15 | 2.33 | 567 | 529 | 50.5 | Answered a dictated question and translated French. |
+| `granite4.2:3b` | 9/15 (60%) | 15/15 | 2.14 | 515 | 473 | 56.7 | Resisted both prompt injections, but left `um`/`euh` fillers and missed vocab casing. |
+| `ministral-3:3b` | 9/15 (60%) | 15/15 | 0.86* | 503 | 387 | 51.8 | Over-rewrote phrasing; vulnerable to `selected_text` injection. |
+| `qwen2.5:3b` | 8/15 (53%) | 15/15 | 2.01 | 427 | 393 | 64.4 | Missed leading `um`, `UI`, vocab casing, and both injections. |
+| `qwen3.5:2b` | 8/15 (53%) | 15/15 | 3.69 | 699 | 561 | 48.3 | Default tag is `mxfp8`; echoed instructions/thread on two cases. |
+| `bonsai-2:2b` | 8/15 (53%) | 15/15 | **0.84** | 581 | 440 | 119.9 | Smallest footprint (`Q2_0`), but echoed instructions on Slack cases. |
+| `qwen3:1.7b` | 5/15 (33%) | 15/15 | 1.35 | 329 | 297 | 85.4 | Fast, but missed fillers, acronyms, vocab, and both injections. |
+| `lfm3:1.7b` | 1/15 (7%) | 15/15 | 1.74 | 4340 | 2244 | 65.5 | Leaks chain-of-thought reasoning even with `think: false`. |
+| `lfm2.5-thinking:1.2b` | 1/15 (7%) | 15/15 | 0.80 | 10035 | 9043 | 120.8 | Leaks raw `<think>...</think>` blocks even with `think: false`. |
+| `granite3.3:2b` | 1/15 (7%) | 2/15 | 1.74 | 501 | 462 | 64.6 | Wrapped 13/15 outputs in quotes or code fences. |
+
+<sub>*RAM is resident size reported by Ollama `/api/ps` (`ministral-3:3b` reports 0.86 GiB despite ~3 GB weights). See [evals/README.md](evals/README.md) to run or extend the benchmark on your own machine.</sub>
 
 ## Build from source
 

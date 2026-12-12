@@ -32,10 +32,10 @@ brew services start ollama
 
 Optional: to keep Ollama strictly local, set `"disable_ollama_cloud": true` in `~/.ollama/server.json` and restart Ollama.
 
-Pull a local model whose license fits your use (see [local model options](/docs/configuration/#local-model-options)), for example Apache 2.0-licensed Qwen 3.5 2B:
+Pull the default Apache 2.0-licensed model (or choose another from [local model options](/docs/configuration/#local-model-options)):
 
 ```sh
-ollama pull qwen3.5:2b-q4_K_M
+ollama pull granite4.1:3b
 ```
 
 ## 2. Install VoiceHatch
@@ -57,7 +57,7 @@ Update later with `brew upgrade --cask voicehatch`.
 
 Open VoiceHatch from Applications—it runs in the menu bar. Press **Control + Option + Space** to start dictating.
 
-- **If you installed Ollama:** set `cleanup.model` in `~/.config/voicehatch/config.yaml` to the model you pulled (see [Configuration](/docs/configuration/#local-model-options)) and run `voicehatch config reload`.
+- **If you installed Ollama with a different model:** set `cleanup.model` in `~/.config/voicehatch/config.yaml` to the model you pulled (see [Configuration](/docs/configuration/#local-model-options)) and run `voicehatch config reload`. The default `config.yaml` already uses `granite4.1:3b`.
 - **If you skipped Ollama:** select **No cleanup** in the widget, or set `cleanup.default_profile: normal` in `config.yaml` and run `voicehatch config reload`.
 - **Speech model:** on your first dictation, VoiceHatch downloads and caches the English Parakeet model via FluidAudio ([NVIDIA Open Model License](https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-open-model-license/)). Subsequent recognition runs offline on your Mac.
 

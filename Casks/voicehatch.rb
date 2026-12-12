@@ -1,7 +1,7 @@
 # Generated from release.json by scripts/sync-cask.sh. Do not edit manually.
 cask "voicehatch" do
-  version "0.6.0"
-  sha256 "af137fb13faafa00ee91be56acdba75734eeb49ef12f06b49a5258f0b1fa7be8"
+  version "0.7.0"
+  sha256 "41aa34f0a2e856a09409a416f13e79333acf26a8b113891c3d64ca47480f600e"
 
   url "https://github.com/Am1n3e/voice-hatch/releases/download/v#{version}/VoiceHatch-#{version}-arm64-preview.dmg"
   name "VoiceHatch"

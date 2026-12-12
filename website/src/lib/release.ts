@@ -12,6 +12,7 @@ export const version = release.version;
 export const minimumMacOS = release.minimumMacOS.replace(/\.0$/, '');
 export const architecture = release.architecture === 'arm64' ? 'Apple silicon' : release.architecture;
 export const sourceUrl = release.repository;
+export const releasesUrl = `${sourceUrl.replace(/\/$/, '')}/releases`;
 export const dmgUrl: string | null = release.dmg.url;
 export const sha256: string | null = release.dmg.sha256;
 export const dmgNotarized = release.dmg.notarized;

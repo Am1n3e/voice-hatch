@@ -53,7 +53,7 @@ export default defineConfig({
           { label: 'Troubleshooting', slug: 'docs/troubleshooting' },
           { label: 'Privacy', link: '/privacy/' },
           { label: 'Install', link: '/download/' },
-          { label: 'Changelog', link: '/changelog/' },
+          { label: 'Changelog', link: `${repository.replace(/\/$/, '')}/releases` },
         ] },
       ],
     }),

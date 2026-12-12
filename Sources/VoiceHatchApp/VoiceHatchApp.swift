@@ -39,12 +39,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var hotKey: HotKey?
     private var observation: AnyCancellable?
     private var pauseObservation: AnyCancellable?
+    private var appActivationObservation: NSObjectProtocol?
     private var shortcut: Shortcut?
     private var configError: String?
     private var menuTracking = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
+        outputEnvironment.recordStartupDiagnostics()
+        // Prepare accessibility ahead of the shortcut. Renderer startup is
+        // asynchronous, so a delayed lookup could capture a different field.
+        appActivationObservation = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.outputEnvironment.prepareFrontmostAccessibility() }
+        }
+        outputEnvironment.prepareFrontmostAccessibility()
         widget = RecordingWidget(controller: controller, sourcePresentation: sourcePresentation)
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         statusItem = item
@@ -65,7 +75,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.delegate = self
         do {
             hotKey = try HotKey()
-            hotKey?.onPress = { [weak self] in self?.controller.toggle() }
+            hotKey?.onPress = { [weak self] in self?.controller.toggle(captureSelection: true) }
         } catch { configError = error.localizedDescription }
         reload()
         DistributedNotificationCenter.default().addObserver(
@@ -270,7 +280,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let parsed = try Shortcut.parse(settings.config.shortcut)
             if hotKey == nil {
                 hotKey = try HotKey()
-                hotKey?.onPress = { [weak self] in self?.controller.toggle() }
+                hotKey?.onPress = { [weak self] in self?.controller.toggle(captureSelection: true) }
             }
             try hotKey?.register(parsed)
             shortcut = parsed
@@ -290,6 +300,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         DistributedNotificationCenter.default().removeObserver(self)
+        if let appActivationObservation {
+            NSWorkspace.shared.notificationCenter.removeObserver(appActivationObservation)
+        }
         controller.cancel()
     }
 }

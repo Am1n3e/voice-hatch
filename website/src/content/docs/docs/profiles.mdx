@@ -7,13 +7,13 @@ import { generalProfile } from '../../../lib/defaults';
 
 ## How profiles work
 
-Store one `.yaml` or `.yml` file per profile in `~/.config/voicehatch/profiles/`. Each file defines one or more named prompts for different use cases. Add an `app` name to tailor the available prompts to a specific application, or omit it to make the profile shared.
+Store one `.yaml` or `.yml` file per profile in `~/.config/voicehatch/profiles/`. Each file defines one or more named prompts for different use cases. Set `app` to one name or a list of names to make the prompts available in those applications. Omit `app` to make the profile shared.
 
 A prompt ID uses the format `filename/prompt_name`, without the file extension. For example, `notes/tasks` refers to the `tasks` prompt in `profiles/notes.yaml`.
 
 - **Default** (`general/dictation`) is the installed general-purpose prompt.
 - **No cleanup** (`normal`) is built in and does not require a profile file. Direct submission bypasses Ollama.
-- An app-specific `default_prompt` takes precedence over the global default when its app is active. If omitted, the global default applies. Use `normal` to automatically choose No cleanup for that app.
+- A profile's `default_prompt` takes precedence over the global default in every listed app. If omitted, the global default applies. Use `normal` to automatically choose No cleanup in those apps.
 - A manual choice in the widget overrides the default for that recording. The selector shows shared prompts and prompts for the source app, with descriptions and relative file paths.
 
 ## Create a profile
@@ -38,7 +38,15 @@ prompts:
       Return only the transformed text.
 ```
 
-Application matching uses the macOS app name, ignoring case and surrounding whitespace. Only one profile file may declare a given application. Shared profiles omit `app` and use `cleanup.default_profile` in [config.yaml](/docs/configuration/) if they should be selected by default. `normal` is a reserved prompt name.
+To make one profile available in Slack and Microsoft Teams, use the following YAML field in that profile:
+
+```yaml
+app: [Slack, Microsoft Teams]
+```
+
+Application matching uses the macOS app name and ignores case and surrounding whitespace. A list must have at least one non-blank name. Each app can appear only once across all profiles, including within a list. If a prompt requests `slack_thread` context, it can capture the original reply thread in Slack. In Teams and other apps, cleanup continues without that context.
+
+Shared profiles omit `app` and use `cleanup.default_profile` in [config.yaml](/docs/configuration/) if they should be selected by default. `normal` is a reserved prompt name.
 
 ## Reference material
 

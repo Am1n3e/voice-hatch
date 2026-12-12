@@ -46,7 +46,7 @@ public struct ProfileReference: Codable, Equatable {
     }
 }
 
-/// Each YAML file represents a profile. A profile without an app is shared.
+/// Each YAML file represents a profile. A profile without app names is shared.
 public struct ProfileFile: Decodable, Equatable {
     public struct Prompt: Decodable, Equatable {
         public let description: String?
@@ -54,10 +54,69 @@ public struct ProfileFile: Decodable, Equatable {
         public let context: ContextPolicy?
     }
     public let version: Int
-    public let app: String?
+    public let applicationNames: [String]
     public let default_prompt: String?
     public let reference: ProfileReference?
     public let prompts: [String: Prompt]
+
+    private enum CodingKeys: String, CodingKey {
+        case version, app, default_prompt, reference, prompts
+    }
+
+    public init(from decoder: Decoder) throws {
+        let fields = try decoder.container(keyedBy: CodingKeys.self)
+        version = try fields.decode(Int.self, forKey: .version)
+        applicationNames = fields.contains(.app) ? try fields.decode(Applications.self, forKey: .app).names : []
+        default_prompt = try fields.decodeIfPresent(String.self, forKey: .default_prompt)
+        reference = try fields.decodeIfPresent(ProfileReference.self, forKey: .reference)
+        prompts = try fields.decode([String: Prompt].self, forKey: .prompts)
+    }
+
+    private struct Applications: Decodable {
+        let names: [String]
+
+        init(from decoder: Decoder) throws {
+            func invalid(_ reason: String) -> DecodingError {
+                .dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: reason))
+            }
+            if var list = try? decoder.unkeyedContainer() {
+                guard !list.isAtEnd else { throw invalid("app list must contain at least one application name") }
+                var names: [String] = []
+                while !list.isAtEnd {
+                    let position = list.currentIndex + 1
+                    guard let name = try? list.decode(ApplicationName.self) else {
+                        throw invalid("app entry \(position) must be an application name string")
+                    }
+                    names.append(name.value.trimmingCharacters(in: .whitespacesAndNewlines))
+                }
+                self.names = names
+            } else {
+                let scalar = try decoder.singleValueContainer()
+                guard let name = try? scalar.decode(ApplicationName.self) else {
+                    throw invalid("app must be an application name string or a list of application names")
+                }
+                names = [name.value.trimmingCharacters(in: .whitespacesAndNewlines)]
+            }
+        }
+    }
+
+    // Yams decodes any scalar as String. Resolve its YAML type before accepting it as an app name.
+    private struct ApplicationName: Decodable, ScalarConstructible {
+        let value: String
+
+        static func construct(from scalar: Node.Scalar) -> Self? {
+            guard Resolver.default.resolveTag(of: .scalar(scalar)) == .str else { return nil }
+            return Self(value: scalar.string)
+        }
+
+        init(from decoder: Decoder) throws {
+            value = try decoder.singleValueContainer().decode(String.self)
+        }
+
+        private init(value: String) {
+            self.value = value
+        }
+    }
 }
 
 public struct ProfileOption: Identifiable, Equatable {
@@ -65,7 +124,7 @@ public struct ProfileOption: Identifiable, Equatable {
     public let name: String
     public let description: String
     /// Nil means the option is shared across all applications.
-    public let applicationName: String?
+    public let applicationLabel: String?
     /// Relative to the configured home, preserving the actual file extension.
     public let relativePath: String?
 }
@@ -101,28 +160,32 @@ public struct Settings: Equatable {
     /// While recording, show shared prompts and prompts for that source app.
     public func profileIDs(forApplication name: String?) -> [String] {
         let matched = matchedProfile(name)
-        let visible = profiles.keys.sorted().filter { profiles[$0]?.app == nil || $0 == matched }
+        let visible = profiles.keys.sorted().filter { profiles[$0]?.applicationNames.isEmpty == true || $0 == matched }
         return defaultFirst(Self.builtInProfiles + visible.flatMap { promptIDs(in: $0) })
     }
 
     public func profileOption(for id: String) -> ProfileOption {
         let description: String
         let path: String?
-        let applicationName: String?
+        let applicationLabel: String?
         switch id {
         case Self.normalProfile:
             description = "Keep the original transcription."
             path = nil
-            applicationName = nil
+            applicationLabel = nil
         default:
             let configured = promptDefinition(for: id)?.description?.trimmingCharacters(in: .whitespacesAndNewlines)
             description = configured.flatMap { $0.isEmpty ? nil : $0 } ?? "Custom cleanup prompt."
             let profileID = id.split(separator: "/").first.map(String.init)
             path = profileID.flatMap { profilePaths[$0] }
-            applicationName = profileID.flatMap { profiles[$0]?.app }
+            applicationLabel = profileID.flatMap { profiles[$0]?.applicationNames }
+                .flatMap { names in
+                    guard !names.isEmpty else { return nil }
+                    return names.joined(separator: ", ")
+                }
         }
         return ProfileOption(id: id, name: Self.profileLabel(id), description: description,
-                             applicationName: applicationName, relativePath: path)
+                             applicationLabel: applicationLabel, relativePath: path)
     }
 
     public func prompt(for selection: String) -> String? {
@@ -150,7 +213,7 @@ public struct Settings: Equatable {
         guard let name else { return nil }
         let key = Self.normalizedApplicationName(name)
         return profiles.first { _, profile in
-            profile.app.map(Self.normalizedApplicationName) == key
+            profile.applicationNames.contains { Self.normalizedApplicationName($0) == key }
         }?.key
     }
 
@@ -159,7 +222,7 @@ public struct Settings: Equatable {
         return choice == Self.normalProfile ? choice : "\(id)/\(choice)"
     }
 
-    fileprivate static func normalizedApplicationName(_ name: String) -> String {
+    static func normalizedApplicationName(_ name: String) -> String {
         name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
     }
 
@@ -288,6 +351,8 @@ public struct ConfigurationStore {
     private func decode<T: Decodable>(_ name: String) throws -> T {
         do {
             return try YAMLDecoder().decode(T.self, from: String(contentsOf: directory.appendingPathComponent(name), encoding: .utf8))
+        } catch DecodingError.dataCorrupted(let context) {
+            throw ConfigurationError("\(name): \(context.debugDescription)")
         } catch { throw ConfigurationError("\(name): \(error.localizedDescription)") }
     }
 
@@ -307,18 +372,22 @@ public struct ConfigurationStore {
         try require(!c.cleanup.model.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, "cleanup.model")
         try require((0...2).contains(c.cleanup.temperature), "cleanup.temperature")
         try require((1...600).contains(c.cleanup.timeout_seconds), "cleanup.timeout_seconds")
-        var applicationNames = Set<String>()
+        var applicationProfiles: [String: String] = [:]
         for (id, profile) in profiles.sorted(by: { $0.key < $1.key }) {
             let filename = profilePaths[id] ?? "profiles/\(id).yaml"
             try require(!id.isEmpty && !id.contains("/"), "\(filename): profile name")
             try require(profile.version == 1, "\(filename): version")
-            if let app = profile.app {
-                let key = Settings.normalizedApplicationName(app)
-                try require(!key.isEmpty, "\(filename): empty app")
-                try require(applicationNames.insert(key).inserted, "\(filename): duplicate application \(app)")
-            } else {
+            if profile.applicationNames.isEmpty {
                 try require(profile.default_prompt == nil || profile.default_prompt == Settings.normalProfile,
                             "\(filename): shared profiles cannot auto-select a cleanup prompt")
+            }
+            for (index, app) in profile.applicationNames.enumerated() {
+                let key = Settings.normalizedApplicationName(app)
+                try require(!key.isEmpty, "\(filename): empty app name at entry \(index + 1)")
+                if let previous = applicationProfiles[key] {
+                    throw ConfigurationError("\(filename): duplicate application \(app) at entry \(index + 1) (already listed in \(previous))")
+                }
+                applicationProfiles[key] = filename
             }
             if let choice = profile.default_prompt {
                 try require(choice == Settings.normalProfile || profile.prompts[choice] != nil,

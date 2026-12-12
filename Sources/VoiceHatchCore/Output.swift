@@ -13,15 +13,26 @@ public enum DeliveryOutcome: Equatable {
 @MainActor
 public protocol TranscriptOutput {
     func captureTarget()
+    @discardableResult func captureTarget(includeSelection: Bool) -> String?
     func deliver(_ text: String) async throws -> DeliveryOutcome
     func copy(_ text: String) throws
     func cancel()
+}
+
+public extension TranscriptOutput {
+    @discardableResult
+    func captureTarget(includeSelection: Bool) -> String? {
+        captureTarget()
+        return nil
+    }
 }
 
 @MainActor
 public protocol TextOutputEnvironment: AnyObject {
     associatedtype Target: Equatable
     func focusedEditableTarget() -> Target?
+    func captureRecordingTarget(includeSelection: Bool) -> (target: Target?, selectedText: String?)
+    func isPasteTargetFocused(_ target: Target) -> Bool
     func writeClipboard(_ text: String) throws
     func postPaste(to target: Target, text: String) async -> Bool
     func reportFallback(_ reason: PasteFallback)
@@ -32,6 +43,10 @@ public enum PasteFallback: Equatable {
 }
 
 public extension TextOutputEnvironment {
+    func captureRecordingTarget(includeSelection: Bool) -> (target: Target?, selectedText: String?) {
+        (focusedEditableTarget(), nil)
+    }
+    func isPasteTargetFocused(_ target: Target) -> Bool { focusedEditableTarget() == target }
     func reportFallback(_ reason: PasteFallback) {}
 }
 
@@ -44,7 +59,14 @@ public final class SafeTranscriptOutput<Environment: TextOutputEnvironment>: Tra
     public init(environment: Environment) { self.environment = environment }
 
     public func captureTarget() {
-        target = environment.focusedEditableTarget()
+        captureTarget(includeSelection: false)
+    }
+
+    @discardableResult
+    public func captureTarget(includeSelection: Bool) -> String? {
+        let capture = environment.captureRecordingTarget(includeSelection: includeSelection)
+        target = capture.target
+        return capture.selectedText
     }
 
     public func deliver(_ text: String) async throws -> DeliveryOutcome {
@@ -59,7 +81,7 @@ public final class SafeTranscriptOutput<Environment: TextOutputEnvironment>: Tra
             environment.reportFallback(.noInitialTarget)
             return .copied
         }
-        guard environment.focusedEditableTarget() == original else {
+        guard environment.isPasteTargetFocused(original) else {
             environment.reportFallback(.changedTarget)
             try environment.writeClipboard(text)
             return .copied

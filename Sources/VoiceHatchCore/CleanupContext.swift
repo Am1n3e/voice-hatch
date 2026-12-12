@@ -5,6 +5,10 @@ public struct ContextPolicy: Decodable, Equatable {
     public let sources: [Source]
     public let max_messages: Int
     public let max_chars: Int
+
+    public func requestsSlackThread(forApplication name: String?) -> Bool {
+        sources.contains(.slackThread) && name.map(Settings.normalizedApplicationName) == "slack"
+    }
 }
 
 public struct CleanupContext: Encodable, Equatable {

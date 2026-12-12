@@ -16,11 +16,11 @@ final class SlackThreadContextProvider: CleanupContextProvider {
     }
 
     func capture(policy: ContextPolicy, application: String?) -> CleanupContext? {
-        guard policy.sources.contains(.slackThread), application?.lowercased() == "slack" else { return nil }
+        guard policy.requestsSlackThread(forApplication: application) else { return nil }
         deadline = ProcessInfo.processInfo.systemUptime + 2.0
         guard NSWorkspace.shared.frontmostApplication?.bundleIdentifier == "com.tinyspeck.slackmacgap",
               let target = output.capturedTarget,
-              environment.focusedEditableTarget() == target else {
+              environment.focusedEditableTarget(diagnosticStage: nil) == target else {
             return nil
         }
         guard names(target.element).contains(where: { $0.lowercased().hasPrefix("reply to thread") }) else {

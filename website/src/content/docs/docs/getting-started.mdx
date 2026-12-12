@@ -15,9 +15,26 @@ import { minimumMacOS, architecture, dmgUrl, dmgIsPreview, sourceUrl } from '../
 
 ## Install
 
-{dmgIsPreview && <p><strong>Development preview:</strong> the DMG is ad-hoc signed and has not been notarized by Apple. macOS may prevent it from opening. If that happens, build from source below or wait for a notarized release.</p>}
+### Homebrew (recommended)
+
+Install `VoiceHatch.app` and automatically link the `voicehatch` CLI onto your `PATH`:
+
+<Code code={`brew tap am1n3e/voice-hatch ${sourceUrl}\nbrew install --cask am1n3e/voice-hatch/voicehatch`} lang="sh" />
+
+Update later with `brew upgrade --cask voicehatch`.
+
+### Direct DMG
 
 {dmgUrl ? <ol><li>Download VoiceHatch from the <a href={sitePath('/download/')}>download page</a>.</li><li>Open the DMG and drag VoiceHatch into Applications.</li><li>Open VoiceHatch.</li></ol> : <p>The public DMG is not yet available. Build a development copy from the source repository below.</p>}
+
+{dmgIsPreview && (
+  <>
+    <h3>Opening an ad-hoc signed build</h3>
+    <p>VoiceHatch is ad-hoc signed and not notarized by Apple. If macOS prevents it from opening on first launch, allow it in <strong>System Settings → Privacy &amp; Security</strong> or clear the quarantine attribute once:</p>
+    <Code code="xattr -rd com.apple.quarantine /Applications/VoiceHatch.app" lang="sh" />
+    <p>After upgrading an ad-hoc signed build, macOS may require toggling VoiceHatch off and back on under <strong>System Settings → Privacy &amp; Security → Accessibility</strong>. See <a href={sitePath('/docs/troubleshooting/#text-is-copied-instead-of-pasted')}>Troubleshooting</a>.</p>
+  </>
+)}
 
 ## Build from source
 

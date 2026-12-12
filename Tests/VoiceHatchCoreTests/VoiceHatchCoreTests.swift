@@ -34,7 +34,7 @@ struct VoiceHatchChecks {
         defer { try? FileManager.default.removeItem(at: directory) }
         let store = ConfigurationStore(directory: directory)
         let fresh = try store.load()
-        try expect(fresh.defaultProfileID == "general/dictation" && fresh.profileIDs == ["general/dictation", "normal", "slack/slack"], "Fresh installs contain only the Default, No cleanup, and Slack options")
+        try expect(fresh.defaultProfileID == "general/default" && fresh.profileIDs == ["general/default", "normal", "slack/slack"], "Fresh installs contain only the Default, No cleanup, and Slack options")
         // Extra prompts here exist only in the isolated test fixture, to
         // exercise adding and removing custom user-defined prompts.
         let generalURL = directory.appendingPathComponent("profiles/general.yaml")
@@ -52,7 +52,7 @@ struct VoiceHatchChecks {
             print("PASS: actual local Ollama cleanup")
             let resultWithReference = try await OllamaCleaner().clean(
                 "um we need to update the sdk for exampleproject tomorrow",
-                prompt: defaults.prompt(for: "general/dictation")!,
+                prompt: defaults.prompt(for: "general/default")!,
                 reference: ProfileReference(vocabulary: ["ExampleProject": "a test project", "SDK": "software development kit"]),
                 configuration: local.config.cleanup)
             try expect(!resultWithReference.isEmpty && resultWithReference.lowercased().contains("exampleproject"), "Ollama accepts structured profile data")
@@ -70,7 +70,7 @@ struct VoiceHatchChecks {
         let configURL = directory.appendingPathComponent("config.yaml")
         try expect(defaults.config.shortcut == "ctrl+alt+space", "Default shortcut")
         try expect(defaults.config.transcription.model == "parakeet-eou", "English streaming model")
-        try expect(defaults.prompt(for: Settings.normalProfile) == nil && defaults.prompt(for: "general/dictation") != nil, "No cleanup has no prompt")
+        try expect(defaults.prompt(for: Settings.normalProfile) == nil && defaults.prompt(for: "general/default") != nil, "No cleanup has no prompt")
         try expect(Settings.profileLabel(Settings.normalProfile) == "No cleanup", "No cleanup is the display label for the normal configuration ID")
         let changed = ConfigurationStore.defaultConfig.replacingOccurrences(of: "max_duration_seconds: 300", with: "max_duration_seconds: 120")
         try changed.write(to: configURL, atomically: true, encoding: .utf8)
@@ -249,26 +249,26 @@ struct VoiceHatchChecks {
             transcriber: FakeTranscriber(), recorder: profileRecorder,
             output: SafeTranscriptOutput(environment: FakeOutputEnvironment()))
         profileController.updateSettings(defaults)
-        try expect(profileController.profileIDs == ["general/dictation", "normal", "general/notes", "slack/slack"], "Prompt names loaded from YAML")
-        try expect(profileController.currentProfileID == "general/dictation", "Default selected initially")
+        try expect(profileController.profileIDs == ["general/default", "normal", "general/notes", "slack/slack"], "Prompt names loaded from YAML")
+        try expect(profileController.currentProfileID == "general/default", "Default selected initially")
         profileController.selectProfile("general/notes")
         try expect(profileController.currentProfileID == "general/notes", "Profile selectable before recording")
         try expect(profileController.currentProfilePrompt == defaults.prompt(for: "general/notes"), "Selection resolves the correct prompt")
         profileController.start()
         try await waitUntil { profileController.state == .recording }
         try expect(profileController.currentProfileID == "general/notes", "Recording preserves selected profile")
-        profileController.selectProfile("general/dictation")
-        try expect(profileController.currentProfilePrompt == defaults.prompt(for: "general/dictation"), "Can switch cleanup prompt while speaking")
+        profileController.selectProfile("general/default")
+        try expect(profileController.currentProfilePrompt == defaults.prompt(for: "general/default"), "Can switch cleanup prompt while speaking")
         profileController.selectProfile("unknown")
-        try expect(profileController.currentProfileID == "general/dictation", "Unknown profile ignored")
+        try expect(profileController.currentProfileID == "general/default", "Unknown profile ignored")
         let alternate = ConfigurationStore.defaultConfig.replacingOccurrences(of: "temperature: 0.0", with: "temperature: 0.5")
         try alternate.write(to: configURL, atomically: true, encoding: .utf8)
         profileController.updateSettings(try store.load())
-        try expect(profileController.currentProfileID == "general/dictation", "Reload does not change active recording profile")
+        try expect(profileController.currentProfileID == "general/default", "Reload does not change active recording profile")
         profileController.stop()
         try expect(!profileController.canSelectProfile, "Finalizing locks profile")
         profileController.cancel()
-        try expect(profileController.currentProfileID == "general/dictation", "Next recording resets to Default")
+        try expect(profileController.currentProfileID == "general/default", "Next recording resets to Default")
         print("PASS: cleanup prompt selection before and during dictation, session snapshot")
 
         let applicationRecorder = FakeRecorder()
@@ -292,7 +292,7 @@ struct VoiceHatchChecks {
         appController.cancel()
         appController.start()
         try await waitUntil { appController.state == .recording }
-        try expect(appController.sourceApplicationName == "Notes" && appController.currentProfileID == "general/dictation", "Unmatched app uses Default; Slack override was session-only")
+        try expect(appController.sourceApplicationName == "Notes" && appController.currentProfileID == "general/default", "Unmatched app uses Default; Slack override was session-only")
         appController.cancel()
         print("PASS: application-specific prompt mapping and manual override")
 
@@ -307,8 +307,8 @@ struct VoiceHatchChecks {
         let multi = slackProfile + "  concise:\n    system: |\n      Make it concise.\n"
         try multi.write(to: slackURL, atomically: true, encoding: .utf8)
         let multiSettings = try store.load()
-        try expect(multiSettings.profileIDs(forApplication: "Slack") == ["general/dictation", "normal", "general/notes", "slack/concise", "slack/slack"], "Multiple prompts in one app profile")
-        try expect(multiSettings.profileIDs(forApplication: "Unknown") == ["general/dictation", "normal", "general/notes"], "Unmatched app sees shared prompts only")
+        try expect(multiSettings.profileIDs(forApplication: "Slack") == ["general/default", "normal", "general/notes", "slack/concise", "slack/slack"], "Multiple prompts in one app profile")
+        try expect(multiSettings.profileIDs(forApplication: "Unknown") == ["general/default", "normal", "general/notes"], "Unmatched app sees shared prompts only")
         try expect(multiSettings.profile(forApplication: "Slack") == "slack/slack", "First prompt in YAML order is default when default: true is not set")
         try expect(multiSettings.prompt(for: "slack/concise")?.contains("Make it concise.") == true, "Second prompt resolves")
         let secondDefault = slackProfile + "  concise:\n    default: true\n    system: |\n      Make it concise.\n"
@@ -323,10 +323,10 @@ struct VoiceHatchChecks {
         try generalProfile.write(to: generalURL, atomically: true, encoding: .utf8)
         try FileManager.default.removeItem(at: slackURL)
         let removed = try store.load()
-        try expect(removed.profileIDs == ["general/dictation", "normal"] && removed.profile(forApplication: "Slack") == nil, "Removed profiles disappear on reload")
+        try expect(removed.profileIDs == ["general/default", "normal"] && removed.profile(forApplication: "Slack") == nil, "Removed profiles disappear on reload")
         try (generalProfile + "  notes:\n    system: |\n      Test-only alternate cleanup prompt.\n").write(to: generalURL, atomically: true, encoding: .utf8)
         try slackProfile.write(to: slackURL, atomically: true, encoding: .utf8)
-        let rawDefault = ConfigurationStore.defaultConfig.replacingOccurrences(of: "default_profile: general/dictation", with: "default_profile: normal")
+        let rawDefault = ConfigurationStore.defaultConfig.replacingOccurrences(of: "default_profile: general/default", with: "default_profile: normal")
         try rawDefault.write(to: configURL, atomically: true, encoding: .utf8)
         try expect(try store.load().defaultProfileID == "normal", "Global cleanup default is YAML-configurable")
         let missingDefault = rawDefault.replacingOccurrences(of: "default_profile: normal", with: "default_profile: general/nonexistent")
@@ -364,14 +364,14 @@ struct VoiceHatchChecks {
         try expect(mockCleaner.prompts == [defaults.prompt(for: "general/notes")!], "Only chosen prompt invoked once")
         try expect(normalEnv.clipboard == "Cleaned text.", "Cleaned transcript delivered")
         cleanupController.cancel()
-        try expect(cleanupController.currentProfileID == "general/dictation", "Profile choice does not leak into next dictation")
+        try expect(cleanupController.currentProfileID == "general/default", "Profile choice does not leak into next dictation")
         cleanupController.start()
         try await waitUntil { cleanupController.state == .recording }
-        try expect(cleanupController.currentProfileID == Settings.dictationProfile, "Default automatically selected for unmatched apps")
+        try expect(cleanupController.currentProfileID == Settings.defaultProfile, "Default automatically selected for unmatched apps")
         try normalRecorder.emit()
         cleanupController.stop()
         try await waitUntil { cleanupController.state == .ready(.pasted) }
-        try expect(mockCleaner.prompts.last == defaults.prompt(for: "general/dictation") && normalEnv.clipboard == "Cleaned text.", "Default invokes cleanup")
+        try expect(mockCleaner.prompts.last == defaults.prompt(for: "general/default") && normalEnv.clipboard == "Cleaned text.", "Default invokes cleanup")
         cleanupController.cancel()
         print("PASS: selected prompt cleanup, Default and one-shot selection")
 
@@ -405,7 +405,7 @@ struct VoiceHatchChecks {
         let cleanupFailure = SessionController(transcriber: FakeTranscriber(), recorder: failureRecorder,
             output: SafeTranscriptOutput(environment: failureEnv), cleaner: failingCleaner)
         cleanupFailure.updateSettings(defaults)
-        cleanupFailure.selectProfile("general/dictation")
+        cleanupFailure.selectProfile("general/default")
         cleanupFailure.start()
         try await waitUntil { cleanupFailure.state == .recording }
         try failureRecorder.emit()
@@ -621,10 +621,10 @@ struct VoiceHatchChecks {
         try generalConfigured.write(to: generalURL, atomically: true, encoding: .utf8)
         try slackConfigured.write(to: slackURL, atomically: true, encoding: .utf8)
         let referenceSettings = try store.load()
-        try expect(referenceSettings.reference(for: "general/dictation") == generalReference && referenceSettings.reference(for: "general/notes") == generalReference, "References shared by all prompts in one profile")
+        try expect(referenceSettings.reference(for: "general/default") == generalReference && referenceSettings.reference(for: "general/notes") == generalReference, "References shared by all prompts in one profile")
         try expect(referenceSettings.reference(for: "slack/slack") == slackReference, "App-specific profile reference loaded")
-        try expect(referenceSettings.reference(for: "normal") == nil && defaults.reference(for: "general/dictation") == nil, "Built-in and empty reference profiles have no extra payload")
-        try expect(referenceSettings.prompt(for: "general/dictation") == defaults.prompt(for: "general/dictation"), "Editable system prompts remain separate from reference data")
+        try expect(referenceSettings.reference(for: "normal") == nil && defaults.reference(for: "general/default") == nil, "Built-in and empty reference profiles have no extra payload")
+        try expect(referenceSettings.prompt(for: "general/default") == defaults.prompt(for: "general/default"), "Editable system prompts remain separate from reference data")
         print("PASS: profile-level reference YAML")
 
         let input = CleanupInput(transcript: "Please update ExampleProject.", context: bounded, reference: generalReference)
@@ -679,7 +679,7 @@ struct VoiceHatchChecks {
         referenceController.updateSettings(referenceSettings)
         referenceController.start()
         try await waitUntil { referenceController.state == .recording }
-        referenceController.selectProfile("general/dictation")
+        referenceController.selectProfile("general/default")
         try referenceRecorder.emit()
         referenceController.stop()
         try await waitUntil { referenceController.state == .ready(.pasted) }
@@ -695,9 +695,9 @@ struct VoiceHatchChecks {
         referenceController.cancel()
         print("PASS: selected profile references, session snapshot and bypass")
 
-        let generalChoice = fresh.profileOption(for: "general/dictation")
+        let generalChoice = fresh.profileOption(for: "general/default")
         let slackChoice = fresh.profileOption(for: "slack/slack")
-        try expect(generalChoice.name == "Default" && generalChoice.id == "general/dictation" && generalChoice.relativePath == "profiles/general.yaml" && generalChoice.description == "Fix grammar, punctuation and fillers.", "Default label retains the existing prompt ID, relative file path and description")
+        try expect(generalChoice.name == "Default" && generalChoice.id == "general/default" && generalChoice.relativePath == "profiles/general.yaml" && generalChoice.description == "Fix grammar, punctuation and fillers.", "Default label retains the existing prompt ID, relative file path and description")
         try expect(slackChoice.relativePath == "profiles/slack.yaml" && slackChoice.applicationLabel == "Slack", "App-specific profile path and configured application")
         try expect(generalChoice.applicationLabel == nil && fresh.profileOption(for: "normal").applicationLabel == nil, "Shared and built-in options have no app restriction")
         try expect(fresh.profileOption(for: "normal").relativePath == nil, "Built-in options do not invent file paths")
@@ -818,7 +818,7 @@ struct VoiceHatchChecks {
         try expect(cliSettings.profiles["editor"]?.applicationNames == ["Editor: # special"], "Application names are safely serialized")
         try expect(cliSettings.profileIDs(forApplication: "Editor: # special").contains("editor/cleanup"), "App profile appears only for its application")
         try expect(!cliSettings.profileIDs(forApplication: "Other").contains("editor/cleanup"), "App profile is hidden elsewhere")
-        try expect(cliSettings.defaultProfileID == "general/dictation" && cliSettings.profile(forApplication: "Editor: # special") == "editor/cleanup", "App profile defaults to its first prompt while global default stays unchanged")
+        try expect(cliSettings.defaultProfileID == "general/default" && cliSettings.profile(forApplication: "Editor: # special") == "editor/cleanup", "App profile defaults to its first prompt while global default stays unchanged")
         let originalShared = try Data(contentsOf: sharedURL)
         try expectError({ _ = try cliStore.initializeProfile(named: "writing") }, "Existing profiles must never be overwritten")
         try expect(try Data(contentsOf: sharedURL) == originalShared, "Existing YAML remains intact")
@@ -933,11 +933,11 @@ struct VoiceHatchChecks {
         let store = ConfigurationStore(directory: fixture)
         let fresh = try store.load()
 
-        // Default slack/slack expands ${general/dictation} without inheriting general's reference.
-        let generalText = fresh.prompt(for: "general/dictation")!.trimmingCharacters(in: .newlines)
+        // Default slack/slack expands ${general/default} without inheriting general's reference.
+        let generalText = fresh.prompt(for: "general/default")!.trimmingCharacters(in: .newlines)
         let slackText = fresh.prompt(for: "slack/slack")!
-        try expect(slackText.contains(generalText) && slackText.contains("Slack, a chat app.") && !slackText.contains("${general/dictation}"),
-                   "Default slack prompt expands ${general/dictation}")
+        try expect(slackText.contains(generalText) && slackText.contains("Slack, a chat app.") && !slackText.contains("${general/default}"),
+                   "Default slack prompt expands ${general/default}")
 
         let profilesDir = fixture.appendingPathComponent("profiles", isDirectory: true)
 
@@ -985,7 +985,7 @@ struct VoiceHatchChecks {
         prompts:
           bad:
             system: |
-              ${general/dictation/extra}
+              ${general/default/extra}
         """
         try threePartPrompt.write(to: badURL, atomically: true, encoding: .utf8)
         try expectError({ _ = try store.validateExisting() }, "Three-part prompt template reference rejected")
@@ -1029,7 +1029,7 @@ struct VoiceHatchChecks {
         )
         try generalWithRef.write(to: profilesDir.appendingPathComponent("general.yaml"), atomically: true, encoding: .utf8)
 
-        // Slack uses ${general/dictation} but does NOT set reference.extends -> no inherited vocab.
+        // Slack uses ${general/default} but does NOT set reference.extends -> no inherited vocab.
         let unextended = try store.validateExisting()
         try expect(unextended.reference(for: "slack/slack") == nil,
                    "Prompt templating alone does not inherit parent reference without reference.extends")
@@ -1045,7 +1045,7 @@ struct VoiceHatchChecks {
         prompts:
           standup:
             system: |
-              ${general/dictation}
+              ${general/default}
         """
         try teamYAML.write(to: profilesDir.appendingPathComponent("team.yaml"), atomically: true, encoding: .utf8)
 
@@ -1142,7 +1142,7 @@ struct VoiceHatchChecks {
             controller.start()
             try await waitUntil { controller.state == .recording }
             try expect(controller.currentProfileID == promptID, "Default prompt is selected in \(application)")
-            try expect(controller.profileIDs == [Settings.dictationProfile, Settings.normalProfile, promptID],
+            try expect(controller.profileIDs == [Settings.defaultProfile, Settings.normalProfile, promptID],
                        "Widget shows the matching app prompt plus shared choices")
             try expect(controller.profileOptions.last?.applicationLabel == "Slack, Microsoft Teams",
                        "Widget label shows the app list in YAML order")

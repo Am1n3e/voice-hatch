@@ -250,12 +250,12 @@ public struct Settings: Equatable {
     public let resolvedReferences: [String: ProfileReference]
     public static let normalProfile = "normal"
     private static let builtInProfiles = [normalProfile]
-    public static let dictationProfile = "general/dictation"
+    public static let defaultProfile = "general/default"
 
     /// Fall back to the built-in default when no explicit prompt is configured.
     public var defaultProfileID: String {
         config.cleanup.default_profile
-            ?? (promptDefinition(for: Self.dictationProfile) == nil ? Self.normalProfile : Self.dictationProfile)
+            ?? (promptDefinition(for: Self.defaultProfile) == nil ? Self.normalProfile : Self.defaultProfile)
     }
 
     private func defaultFirst(_ ids: [String]) -> [String] {
@@ -342,7 +342,7 @@ public struct Settings: Equatable {
 
     public static func profileLabel(_ id: String) -> String {
         if id == normalProfile { return "No cleanup" }
-        if id == dictationProfile { return "Default" }
+        if id == defaultProfile { return "Default" }
         let name = id.split(separator: "/").last.map(String.init) ?? id
         return name.replacingOccurrences(of: "_", with: " ")
             .replacingOccurrences(of: "-", with: " ")

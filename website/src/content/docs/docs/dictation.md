@@ -30,7 +30,7 @@ Pausing keeps the previously recorded speech, but does not capture new audio. A 
 
 The selected profile determines what is sent to your local Ollama model.
 
-- **Default** (`general/dictation`): fixes punctuation, grammar and filler words while preserving meaning.
+- **Default** (`general/default`): fixes punctuation, grammar and filler words while preserving meaning.
 - **No cleanup** (`normal`): delivers the original transcript without calling Ollama.
 - **Custom prompts:** format text for an app or use case, such as a Slack reply or a to-do list in Notes.
 

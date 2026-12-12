@@ -2,7 +2,7 @@ version: 1
 reference:
   vocabulary: {}
 prompts:
-  dictation:
+  default:
     description: Fix grammar, punctuation and fillers.
     system: |
       You are given transcribed text. Your task is to clean it up and return only the cleaned text in its original language.

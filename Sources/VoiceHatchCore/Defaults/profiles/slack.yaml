@@ -10,7 +10,7 @@ prompts:
       max_messages: 8
       max_chars: 4000
     system: |
-      ${general/dictation}
+      ${general/default}
 
       Context: This message is for Slack, a chat app.
       - Structure it for chat: short, direct, natural sentences rather than formal prose or long paragraphs.

@@ -8,7 +8,7 @@ transcription:
   model: parakeet-eou
 cleanup:
   provider: ollama
-  default_profile: general/dictation
+  default_profile: general/default
   base_url: "http://127.0.0.1:11434"
   model: "qwen2.5:3b"
   temperature: 0.0

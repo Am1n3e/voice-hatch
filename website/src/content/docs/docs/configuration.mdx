@@ -45,7 +45,7 @@ Supported shortcut modifiers: `ctrl`/`control`, `alt`/`option`, `shift`, `cmd`/`
 | `transcription.engine` | `fluidaudio` (currently fixed) |
 | `transcription.model` | `parakeet-eou` (currently fixed; English streaming) |
 | `cleanup.provider` | `ollama` (currently fixed) |
-| `cleanup.model` | Name of a locally installed Ollama model, such as `qwen2.5:3b` |
+| `cleanup.model` | Name of a locally installed Ollama model, such as `granite4.1:3b` |
 | `cleanup.base_url` | Loopback HTTP endpoint for your local Ollama service |
 | `cleanup.temperature` | Generation temperature, 0–2 |
 | `cleanup.timeout_seconds` | Request timeout, 1–600 seconds |
@@ -58,28 +58,26 @@ Choose any compatible model installed in your local Ollama service. Cloud model 
 
 VoiceHatch does not package or redistribute Ollama model weights. The `cleanup.model` setting simply points to a model you install in your own Ollama service. The model's license is separate from VoiceHatch's source code license and applies to your use of that model, even though VoiceHatch is free.
 
-For low-latency text cleanup, start with a small instruction-following model. We suggest these two models under 3B parameters. Any compatible local Ollama model can be used.
+For low-latency text cleanup, start with a small instruction-following model. Any compatible local Ollama model can be used; these two Apache 2.0-licensed models performed best in VoiceHatch's local benchmark:
 
-| Ollama model | Release | Approx. download | Model license |
-| --- | --- | --- | --- |
-| [`qwen3.5:2b-q4_K_M`](https://ollama.com/library/qwen3.5:2b-q4_K_M) | Mar 2026 | 1.9 GB | Apache 2.0 |
-| [`lfm3:1.7b-q4_K_M`](https://ollama.com/library/lfm3:1.7b-q4_K_M) | Oct 2026 | 1.1 GB | [LFM Open License](https://www.liquid.ai/lfm-license) |
+| Ollama model | Approx. download | Resident RAM | Model license | Notes |
+| --- | --- | --- | --- | --- |
+| [`granite4.1:3b`](https://ollama.com/library/granite4.1:3b) *(default)* | 2.1 GB | ~2.3 GiB | Apache 2.0 | Best accuracy in the ~2 GiB RAM tier. |
+| [`gemma4:e2b`](https://ollama.com/library/gemma4:e2b) | 7.5 GB | ~7.0 GiB | Apache 2.0 | Highest accuracy and fastest latency if you have extra RAM. |
 
-Start with Qwen 3.5 2B for general text transformation, or try LFM3 1.7B for a newer compact alternative.
+`granite4.1:3b` is configured by default in `config.yaml`. Use an up-to-date Ollama installation for newer models. Download sizes and RAM usage are approximate and depend on quantization and runtime.
 
-The current installed default, [`qwen2.5:3b`](https://ollama.com/library/qwen2.5:3b), uses the Qwen Research License, which is limited to non-commercial research/evaluation. LFM3 has commercial-use conditions, including a $10 million annual revenue threshold; review the applicable model terms. Download sizes are approximate, depend on quantization and runtime, and do not represent measured RAM usage or VoiceHatch quality benchmarks. Use an up-to-date Ollama installation for newer models.
-
-For example, to use Qwen 3.5 2B:
+To switch models (for example, to Gemma 4 E2B):
 
 ```sh
-ollama pull qwen3.5:2b-q4_K_M
+ollama pull gemma4:e2b
 ```
 
 Edit only the `model` field inside the existing `cleanup` section of `config.yaml`:
 
 ```yaml
 cleanup:
-  model: "qwen3.5:2b-q4_K_M"
+  model: "gemma4:e2b"
 ```
 
 Keep the other cleanup settings, then reload the configuration. See [Install Ollama](/docs/#install-ollama) for setup.

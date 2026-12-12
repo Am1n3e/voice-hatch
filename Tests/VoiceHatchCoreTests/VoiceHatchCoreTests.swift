@@ -1124,7 +1124,7 @@ struct VoiceHatchChecks {
           provider: ollama
           default_profile: general/default
           base_url: "http://127.0.0.1:11434"
-          model: "qwen2.5:3b"
+          model: "granite4.1:3b"
           temperature: 0.0
           timeout_seconds: 60
           system_prompt: "   "

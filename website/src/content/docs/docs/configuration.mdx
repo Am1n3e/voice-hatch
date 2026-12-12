@@ -49,7 +49,8 @@ Supported shortcut modifiers: `ctrl`/`control`, `alt`/`option`, `shift`, `cmd`/`
 | `cleanup.base_url` | Loopback HTTP endpoint for your local Ollama service |
 | `cleanup.temperature` | Generation temperature, 0–2 |
 | `cleanup.timeout_seconds` | Request timeout, 1–600 seconds |
-| `cleanup.default_profile` | Global default: shared prompt ID such as `general/dictation`, or `normal` for No cleanup |
+| `cleanup.default_profile` | Global default: shared prompt ID such as `general/default`, or `normal` for No cleanup |
+| `cleanup.system_prompt` | Shared system prompt sent with every cleanup request (explains the input sections and output rules) |
 
 Choose any compatible model installed in your local Ollama service. Cloud model names and non-loopback endpoints are not supported. If the selected option is No cleanup and no spoken instruction is added, the model is not called. App-specific defaults and manual selections can override the global default; see [Profiles](/docs/profiles/).
 

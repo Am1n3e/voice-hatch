@@ -1,0 +1,18 @@
+version: 1
+apps: [Slack]
+reference:
+  vocabulary: {}
+prompts:
+  slack:
+    context:
+      sources: [slack_thread]
+      max_messages: 8
+      max_chars: 4000
+    instructions: |
+      ${general/default}
+
+      Context: This message is for Slack, a chat app.
+      - Structure it for chat: short, direct, natural sentences rather than formal prose or long paragraphs.
+      - Use line breaks between distinct thoughts when helpful.
+      - Use supplied thread context to resolve what the speaker is replying to.
+      - Don't add greetings, sign-offs, or emoji.

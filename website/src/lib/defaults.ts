@@ -1,6 +1,7 @@
-// Read the exact literal defaults that ConfigurationStore installs. Fail the
-// build if the Swift source changes shape, instead of silently publishing stale examples.
-import source from '../../../Sources/VoiceHatchCore/Configuration.swift?raw';
+// Read the exact default YAML files that VoiceHatch installs, plus CLI help text.
+import defaultConfigRaw from '../../../Sources/VoiceHatchCore/Defaults/config.yaml?raw';
+import generalProfileRaw from '../../../Sources/VoiceHatchCore/Defaults/profiles/general.yaml?raw';
+import slackProfileRaw from '../../../Sources/VoiceHatchCore/Defaults/profiles/slack.yaml?raw';
 import cliSource from '../../../Sources/VoiceHatchCLI/main.swift?raw';
 
 function block(text: string, label: string, expression: RegExp): string {
@@ -11,7 +12,7 @@ function block(text: string, label: string, expression: RegExp): string {
   return lines.map(line => line.slice(indent)).join('\n');
 }
 
-export const defaultConfig = block(source, 'config.yaml', /public static let defaultConfig = """\n([\s\S]*?)\n\s*""" \+ "\\n"/);
-export const generalProfile = block(source, 'general.yaml', /"general": """\n([\s\S]*?)\n\s*""" \+ "\\n"/);
-export const slackProfile = block(source, 'slack.yaml', /"slack": """\n([\s\S]*?)\n\s*""" \+ "\\n"/);
+export const defaultConfig = defaultConfigRaw.trimEnd();
+export const generalProfile = generalProfileRaw.trimEnd();
+export const slackProfile = slackProfileRaw.trimEnd();
 export const cliHelp = block(cliSource, 'CLI help', /private let usage = """\n([\s\S]*?)\n\s*"""/);

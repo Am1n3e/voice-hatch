@@ -12,19 +12,31 @@ import { architecture, minimumMacOS, version, dmgIsPreview, sourceUrl } from '..
       <img src={sitePath('/voicehatch.svg')} width="80" height="80" alt="VoiceHatch icon"/>
       <div><h2>VoiceHatch {version}</h2><p>{architecture} · macOS {minimumMacOS} or later</p><p>Distributed via Homebrew Cask (includes the <code>voicehatch</code> CLI)</p></div>
     </div>
+
+    <h2>1. Install dependencies (optional)</h2>
+    <p><a href={sitePath('/docs/#install-ollama')}>Ollama</a> is an <strong>optional</strong> local LLM runner that powers AI text cleanup and formatting—fixing grammar and punctuation, applying app-specific profiles and custom vocabulary, and handling spoken editing instructions. Without it, on-device English dictation and agent questions still work out of the box.</p>
+    <div class="code-card terminal">
+      <div class="code-title">Terminal (optional)</div>
+      <pre><code><span class="code-key">$</span> brew install ollama
+<span class="code-key">$</span> brew services start ollama
+<span class="code-key">$</span> ollama pull qwen3.5:2b-q4_K_M</code></pre>
+    </div>
+    <p style="margin-top:1rem">Skipping Ollama? Select <strong>No cleanup</strong> in the widget (or set <code>cleanup.default_profile: normal</code> in <code>config.yaml</code>). See <a href={sitePath('/docs/configuration/#local-model-options')}>local model options</a> for other models and licenses.</p>
+
+    <h2>2. Install VoiceHatch</h2>
     <div class="code-card terminal">
       <div class="code-title">Terminal</div>
       <pre><code><span class="code-key">$</span> brew tap am1n3e/voice-hatch {sourceUrl}
 <span class="code-key">$</span> brew install --cask am1n3e/voice-hatch/voicehatch</code></pre>
     </div>
     {dmgIsPreview && <div class="notice"><strong>Ad-hoc signed — not notarized.</strong> VoiceHatch is not signed with an Apple Developer ID. On first launch, allow it in <strong>System Settings → Privacy &amp; Security</strong> or run <code>xattr -rd com.apple.quarantine /Applications/VoiceHatch.app</code>.</div>}
-    <h2>After installing</h2>
-    <ol>
-      <li>Open VoiceHatch from Applications and grant microphone access when you first record.</li>
-      <li>For optional text cleanup, <a href={sitePath('/docs/#install-ollama')}>install Ollama and a local model</a> (or choose <strong>No cleanup</strong>).</li>
-      <li>For automatic paste, enable Accessibility access in System Settings.</li>
-    </ol>
-    <p>Update later with <code>brew upgrade --cask voicehatch</code>.</p>
+    <p>Open VoiceHatch from Applications (it runs in the menu bar) and press <strong>Control + Option + Space</strong> to dictate. If you installed Ollama, set <code>cleanup.model</code> in <code>~/.config/voicehatch/config.yaml</code> and run <code>voicehatch config reload</code>. Update later with <code>brew upgrade --cask voicehatch</code>.</p>
+
+    <h2>3. Permissions</h2>
+    <ul>
+      <li><strong>Microphone (required):</strong> prompted on your first recording so VoiceHatch can capture your voice.</li>
+      <li><strong>Accessibility (optional):</strong> enables automatic paste into the focused text field, selected-text context for cleanup, and Slack thread context. Enable it in <strong>System Settings → Privacy &amp; Security → Accessibility</strong> or via <strong>Enable Auto-Paste…</strong> in the menu bar. <strong>Without it:</strong> dictation and cleanup still work normally—every result is copied to your clipboard so you can paste manually with <strong>Command + V</strong> (or use <strong>Copy Last Result</strong>), while selected-text and Slack thread context are skipped.</li>
+    </ul>
     <div class="actions"><a href={sitePath('/docs/')} class="button button-secondary">Documentation</a><a href={sitePath('/docs/#build-from-source')} class="text-link">Build from source</a><a href={sitePath('/changelog/')} class="text-link">Release notes</a></div>
   </section>
 </SiteLayout>

@@ -49,3 +49,13 @@
   text-decoration-color: var(--sl-color-gray-4);
   text-underline-offset: .16em;
 }
+.sl-markdown-content {
+  --sl-text-h3: var(--sl-text-xl);
+  --sl-text-h4: var(--sl-text-lg);
+}
+@media (min-width: 50em) {
+  .sl-markdown-content {
+    --sl-text-h3: 1.3rem;
+    --sl-text-h4: var(--sl-text-lg);
+  }
+}

@@ -1,5 +1,5 @@
 ---
-title: Dictation
+title: Usage
 description: Record, transcribe, transform and deliver your text.
 ---
 

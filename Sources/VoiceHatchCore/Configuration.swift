@@ -25,51 +25,169 @@ public struct Configuration: Decodable, Equatable {
     public let cleanup: Cleanup
 }
 
-/// Structured reference material shared by prompts in a profile. Kept
+/// Structured reference vocabulary shared by prompts in a profile. Kept
 /// separate from the instructions, including when it is sent to the model.
 public struct ProfileReference: Codable, Equatable {
-    public let vocabulary: [String]?
-    public let abbreviations: [String: String]?
-    public let additional_info: [String]?
+    public let vocabulary: [String: String]?
 
-    public init(vocabulary: [String]? = nil, abbreviations: [String: String]? = nil,
-                additional_info: [String]? = nil) {
+    public init(vocabulary: [String: String]? = nil) {
         self.vocabulary = vocabulary
-        self.abbreviations = abbreviations
-        self.additional_info = additional_info
     }
 
     public var isEmpty: Bool {
-        (vocabulary?.isEmpty ?? true) &&
-        (abbreviations?.isEmpty ?? true) &&
-        (additional_info?.isEmpty ?? true)
+        vocabulary?.isEmpty ?? true
     }
 }
 
-/// Each YAML file represents a profile. A profile without app names is shared.
+/// Each YAML file represents a profile. A profile without apps is shared.
 public struct ProfileFile: Decodable, Equatable {
     public struct Prompt: Decodable, Equatable {
         public let description: String?
         public let system: String
         public let context: ContextPolicy?
+        public let isDefault: Bool
+
+        private enum CodingKeys: String, CodingKey {
+            case description, system, context
+            case isDefault = "default"
+        }
+
+        public init(from decoder: Decoder) throws {
+            let fields = try decoder.container(keyedBy: CodingKeys.self)
+            description = try fields.decodeIfPresent(String.self, forKey: .description)
+            system = try fields.decode(String.self, forKey: .system)
+            context = try fields.decodeIfPresent(ContextPolicy.self, forKey: .context)
+            isDefault = try fields.decodeIfPresent(Bool.self, forKey: .isDefault) ?? false
+        }
     }
     public let version: Int
     public let applicationNames: [String]
-    public let default_prompt: String?
     public let reference: ProfileReference?
+    public let referenceExtends: [String]
     public let prompts: [String: Prompt]
+    public let promptOrder: [String]
+
+    /// For app-specific profiles, the prompt marked `default: true`, or the first prompt in YAML order.
+    public var resolvedDefaultPrompt: String? {
+        guard !applicationNames.isEmpty else { return nil }
+        return promptOrder.first(where: { prompts[$0]?.isDefault == true }) ?? promptOrder.first
+    }
 
     private enum CodingKeys: String, CodingKey {
-        case version, app, default_prompt, reference, prompts
+        case version, apps, reference, prompts
+    }
+
+    private struct DynamicKey: CodingKey {
+        let stringValue: String
+        let intValue: Int? = nil
+        init?(stringValue: String) { self.stringValue = stringValue }
+        init?(intValue: Int) { nil }
     }
 
     public init(from decoder: Decoder) throws {
+        let rawKeys = try decoder.container(keyedBy: DynamicKey.self)
+        func invalid(_ reason: String) -> DecodingError {
+            .dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: reason))
+        }
+        if rawKeys.contains(DynamicKey(stringValue: "app")!) {
+            throw invalid("app is not supported; use apps: [...]")
+        }
+        if rawKeys.contains(DynamicKey(stringValue: "default_prompt")!) {
+            throw invalid("default_prompt is not supported; set default: true on a prompt instead")
+        }
         let fields = try decoder.container(keyedBy: CodingKeys.self)
         version = try fields.decode(Int.self, forKey: .version)
-        applicationNames = fields.contains(.app) ? try fields.decode(Applications.self, forKey: .app).names : []
-        default_prompt = try fields.decodeIfPresent(String.self, forKey: .default_prompt)
-        reference = try fields.decodeIfPresent(ProfileReference.self, forKey: .reference)
-        prompts = try fields.decode([String: Prompt].self, forKey: .prompts)
+        applicationNames = fields.contains(.apps) ? try fields.decode(Applications.self, forKey: .apps).names : []
+        if let block = try fields.decodeIfPresent(ReferenceBlock.self, forKey: .reference) {
+            reference = block.reference
+            referenceExtends = block.extends
+        } else {
+            reference = nil
+            referenceExtends = []
+        }
+        let promptsContainer = try fields.nestedContainer(keyedBy: DynamicKey.self, forKey: .prompts)
+        var order: [String] = []
+        var decodedPrompts: [String: Prompt] = [:]
+        for key in promptsContainer.allKeys {
+            order.append(key.stringValue)
+            decodedPrompts[key.stringValue] = try promptsContainer.decode(Prompt.self, forKey: key)
+        }
+        promptOrder = order
+        prompts = decodedPrompts
+    }
+
+    private struct ReferenceBlock: Decodable {
+        let extends: [String]
+        let reference: ProfileReference
+
+        private enum CodingKeys: String, CodingKey {
+            case extends, vocabulary
+        }
+
+        init(from decoder: Decoder) throws {
+            let rawKeys = try decoder.container(keyedBy: DynamicKey.self)
+            func invalid(_ reason: String) -> DecodingError {
+                .dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: reason))
+            }
+            if rawKeys.contains(DynamicKey(stringValue: "abbreviations")!) {
+                throw invalid("reference.abbreviations is not supported; put terms and expansions in reference.vocabulary")
+            }
+            if rawKeys.contains(DynamicKey(stringValue: "additional_info")!) {
+                throw invalid("reference.additional_info is not supported; put term details in reference.vocabulary or rules in the system prompt")
+            }
+            let fields = try decoder.container(keyedBy: CodingKeys.self)
+            extends = fields.contains(.extends) ? try fields.decode(ReferenceExtends.self, forKey: .extends).names : []
+            let vocabulary: [String: String]?
+            if fields.contains(.vocabulary) {
+                let vocabContainer = try fields.nestedContainer(keyedBy: DynamicKey.self, forKey: .vocabulary)
+                var decoded: [String: String] = [:]
+                for key in vocabContainer.allKeys {
+                    let term = key.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+                    guard !term.isEmpty else {
+                        throw invalid("reference.vocabulary contains an empty term")
+                    }
+                    if try vocabContainer.decodeNil(forKey: key) {
+                        decoded[term] = ""
+                    } else if let value = try? vocabContainer.decode(ApplicationName.self, forKey: key) {
+                        decoded[term] = value.value.trimmingCharacters(in: .whitespacesAndNewlines)
+                    } else {
+                        throw invalid("reference.vocabulary entry \(term) must be empty or a string")
+                    }
+                }
+                vocabulary = decoded
+            } else {
+                vocabulary = nil
+            }
+            reference = ProfileReference(vocabulary: vocabulary)
+        }
+    }
+
+    private struct ReferenceExtends: Decodable {
+        let names: [String]
+
+        init(from decoder: Decoder) throws {
+            func invalid(_ reason: String) -> DecodingError {
+                .dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: reason))
+            }
+            if var list = try? decoder.unkeyedContainer() {
+                guard !list.isAtEnd else { throw invalid("reference.extends list must contain at least one profile name") }
+                var names: [String] = []
+                while !list.isAtEnd {
+                    let position = list.currentIndex + 1
+                    guard let name = try? list.decode(ApplicationName.self) else {
+                        throw invalid("reference.extends entry \(position) must be a profile name string")
+                    }
+                    names.append(name.value.trimmingCharacters(in: .whitespacesAndNewlines))
+                }
+                self.names = names
+            } else {
+                let scalar = try decoder.singleValueContainer()
+                guard let name = try? scalar.decode(ApplicationName.self) else {
+                    throw invalid("reference.extends must be a profile name string or a list of profile names")
+                }
+                names = [name.value.trimmingCharacters(in: .whitespacesAndNewlines)]
+            }
+        }
     }
 
     private struct Applications: Decodable {
@@ -79,24 +197,19 @@ public struct ProfileFile: Decodable, Equatable {
             func invalid(_ reason: String) -> DecodingError {
                 .dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: reason))
             }
-            if var list = try? decoder.unkeyedContainer() {
-                guard !list.isAtEnd else { throw invalid("app list must contain at least one application name") }
-                var names: [String] = []
-                while !list.isAtEnd {
-                    let position = list.currentIndex + 1
-                    guard let name = try? list.decode(ApplicationName.self) else {
-                        throw invalid("app entry \(position) must be an application name string")
-                    }
-                    names.append(name.value.trimmingCharacters(in: .whitespacesAndNewlines))
-                }
-                self.names = names
-            } else {
-                let scalar = try decoder.singleValueContainer()
-                guard let name = try? scalar.decode(ApplicationName.self) else {
-                    throw invalid("app must be an application name string or a list of application names")
-                }
-                names = [name.value.trimmingCharacters(in: .whitespacesAndNewlines)]
+            guard var list = try? decoder.unkeyedContainer() else {
+                throw invalid("apps must be a list of application names")
             }
+            guard !list.isAtEnd else { throw invalid("apps list must contain at least one application name") }
+            var names: [String] = []
+            while !list.isAtEnd {
+                let position = list.currentIndex + 1
+                guard let name = try? list.decode(ApplicationName.self) else {
+                    throw invalid("apps entry \(position) must be an application name string")
+                }
+                names.append(name.value.trimmingCharacters(in: .whitespacesAndNewlines))
+            }
+            self.names = names
         }
     }
 
@@ -133,6 +246,8 @@ public struct Settings: Equatable {
     public let config: Configuration
     public let profiles: [String: ProfileFile]
     public let profilePaths: [String: String]
+    public let resolvedPrompts: [String: String]
+    public let resolvedReferences: [String: ProfileReference]
     public static let normalProfile = "normal"
     private static let builtInProfiles = [normalProfile]
     public static let dictationProfile = "general/dictation"
@@ -189,7 +304,7 @@ public struct Settings: Equatable {
     }
 
     public func prompt(for selection: String) -> String? {
-        promptDefinition(for: selection)?.system
+        resolvedPrompts[selection] ?? promptDefinition(for: selection)?.system
     }
 
     public func promptDefinition(for selection: String) -> ProfileFile.Prompt? {
@@ -202,11 +317,10 @@ public struct Settings: Equatable {
     /// Built-in modes without a named profile have no reference data.
     public func reference(for selection: String) -> ProfileReference? {
         let parts = selection.split(separator: "/", omittingEmptySubsequences: false)
-        guard parts.count == 2,
-              let profile = profiles[String(parts[0])],
-              profile.prompts[String(parts[1])] != nil,
-              let reference = profile.reference, !reference.isEmpty else { return nil }
-        return reference
+        guard parts.count == 2 else { return nil }
+        let profileID = String(parts[0])
+        guard profiles[profileID]?.prompts[String(parts[1])] != nil else { return nil }
+        return resolvedReferences[profileID]
     }
 
     private func matchedProfile(_ name: String?) -> String? {
@@ -218,8 +332,8 @@ public struct Settings: Equatable {
     }
 
     public func profile(forApplication name: String?) -> String? {
-        guard let id = matchedProfile(name), let choice = profiles[id]?.default_prompt else { return nil }
-        return choice == Self.normalProfile ? choice : "\(id)/\(choice)"
+        guard let id = matchedProfile(name), let choice = profiles[id]?.resolvedDefaultPrompt else { return nil }
+        return "\(id)/\(choice)"
     }
 
     static func normalizedApplicationName(_ name: String) -> String {
@@ -318,12 +432,10 @@ public struct ConfigurationStore {
         guard !settings.profiles.keys.contains(where: { $0.caseInsensitiveCompare(name) == .orderedSame }) else {
             throw ConfigurationError("Profile already exists: \(name)")
         }
-        let appLine = try application.map { try Yams.dump(object: ["app": $0]) } ?? ""
+        let appLine = try application.map { try Yams.dump(object: ["apps": [$0]]) } ?? ""
         let yaml = "version: 1\n" + appLine + """
         reference:
-          vocabulary: []
-          abbreviations: {}
-          additional_info: []
+          vocabulary: {}
         prompts:
           cleanup:
             description: Clean up dictated text.
@@ -378,9 +490,13 @@ public struct ConfigurationStore {
             let filename = profilePaths[id] ?? "profiles/\(id).yaml"
             try require(!id.isEmpty && !id.contains("/"), "\(filename): profile name")
             try require(profile.version == 1, "\(filename): version")
+            let defaultPrompts = profile.promptOrder.filter { profile.prompts[$0]?.isDefault == true }
             if profile.applicationNames.isEmpty {
-                try require(profile.default_prompt == nil || profile.default_prompt == Settings.normalProfile,
-                            "\(filename): shared profiles cannot auto-select a cleanup prompt")
+                try require(defaultPrompts.isEmpty,
+                            "\(filename): shared profiles cannot set default: true")
+            } else {
+                try require(defaultPrompts.count <= 1,
+                            "\(filename): only one prompt may set default: true")
             }
             for (index, app) in profile.applicationNames.enumerated() {
                 let key = Settings.normalizedApplicationName(app)
@@ -389,10 +505,6 @@ public struct ConfigurationStore {
                     throw ConfigurationError("\(filename): duplicate application \(app) at entry \(index + 1) (already listed in \(previous))")
                 }
                 applicationProfiles[key] = filename
-            }
-            if let choice = profile.default_prompt {
-                try require(choice == Settings.normalProfile || profile.prompts[choice] != nil,
-                            "\(filename): unknown default_prompt \(choice)")
             }
             for (name, prompt) in profile.prompts {
                 try require(name.lowercased() != Settings.normalProfile, "\(filename): normal is reserved")
@@ -406,12 +518,175 @@ public struct ConfigurationStore {
                 }
             }
         }
-        let settings = Settings(config: c, profiles: profiles, profilePaths: profilePaths)
+        let resolvedPrompts = try resolvePrompts(profiles, profilePaths: profilePaths)
+        let resolvedReferences = try resolveReferences(profiles, profilePaths: profilePaths)
+        let settings = Settings(
+            config: c,
+            profiles: profiles,
+            profilePaths: profilePaths,
+            resolvedPrompts: resolvedPrompts,
+            resolvedReferences: resolvedReferences
+        )
         if let defaultID = c.cleanup.default_profile {
             try require(settings.profileIDs(forApplication: nil).contains(defaultID),
                         "cleanup.default_profile must reference a shared prompt or built-in option")
         }
         return settings
+    }
+
+    private static let maxPromptExpansionDepth = 8
+    private static let maxExpandedPromptLength = 65_536
+
+    private static func resolvePrompts(_ profiles: [String: ProfileFile], profilePaths: [String: String]) throws -> [String: String] {
+        var resolved: [String: String] = [:]
+
+        func filename(for profileID: String) -> String {
+            profilePaths[profileID] ?? "profiles/\(profileID).yaml"
+        }
+
+        func expand(_ promptID: String, visiting: [String]) throws -> String {
+            if let cached = resolved[promptID] { return cached }
+            let parts = promptID.split(separator: "/", omittingEmptySubsequences: false)
+            let profileID = String(parts[0])
+            let promptName = String(parts[1])
+            let raw = profiles[profileID]!.prompts[promptName]!.system
+            let file = filename(for: profileID)
+
+            var output = ""
+            var index = raw.startIndex
+            while index < raw.endIndex {
+                // Escaped prompt template: \${profile/prompt} -> literal ${profile/prompt}
+                if raw[index] == "\\",
+                   let dollar = raw.index(index, offsetBy: 1, limitedBy: raw.endIndex), dollar < raw.endIndex,
+                   let match = parsePromptPlaceholder(in: raw, startingAt: dollar) {
+                    output += "${\(match.token)}"
+                    index = match.endIndex
+                    continue
+                }
+                if let match = parsePromptPlaceholder(in: raw, startingAt: index) {
+                    let targetID = match.token
+                    let targetParts = targetID.split(separator: "/", omittingEmptySubsequences: false)
+                    guard targetParts.count == 2, !targetParts[0].isEmpty, !targetParts[1].isEmpty else {
+                        throw ConfigurationError("\(file): invalid prompt reference ${\("\(targetID)")} in prompt \(promptName)")
+                    }
+                    let targetProfile = String(targetParts[0])
+                    let targetPrompt = String(targetParts[1])
+                    guard profiles[targetProfile]?.prompts[targetPrompt] != nil else {
+                        throw ConfigurationError("\(file): unknown prompt reference ${\("\(targetID)")} in prompt \(promptName)")
+                    }
+                    if let cycleStart = visiting.firstIndex(of: targetID) {
+                        let cycle = (visiting[cycleStart...] + [targetID]).joined(separator: " -> ")
+                        throw ConfigurationError("\(file): circular prompt reference (\(cycle))")
+                    }
+                    if visiting.count >= maxPromptExpansionDepth {
+                        throw ConfigurationError("\(file): prompt reference nesting exceeds limit (\(maxPromptExpansionDepth)) in prompt \(promptName)")
+                    }
+                    var expanded = try expand(targetID, visiting: visiting + [targetID])
+                    while expanded.last == "\n" || expanded.last == "\r" {
+                        expanded.removeLast()
+                    }
+                    output += expanded
+                    if output.count > maxExpandedPromptLength {
+                        throw ConfigurationError("\(file): expanded prompt \(promptName) exceeds maximum size")
+                    }
+                    index = match.endIndex
+                    continue
+                }
+                output.append(raw[index])
+                if output.count > maxExpandedPromptLength {
+                    throw ConfigurationError("\(file): expanded prompt \(promptName) exceeds maximum size")
+                }
+                index = raw.index(after: index)
+            }
+            guard !output.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                throw ConfigurationError("\(file): empty prompt \(promptName)")
+            }
+            resolved[promptID] = output
+            return output
+        }
+
+        for (profileID, profile) in profiles.sorted(by: { $0.key < $1.key }) {
+            for promptName in profile.prompts.keys.sorted() {
+                _ = try expand("\(profileID)/\(promptName)", visiting: ["\(profileID)/\(promptName)"])
+            }
+        }
+        return resolved
+    }
+
+    /// Matches explicit two-part prompt references `${profile/prompt}` (contains `/`, no whitespace or braces).
+    private static func parsePromptPlaceholder(in text: String, startingAt start: String.Index) -> (token: String, endIndex: String.Index)? {
+        guard text[start] == "$",
+              let openBrace = text.index(start, offsetBy: 1, limitedBy: text.endIndex), openBrace < text.endIndex,
+              text[openBrace] == "{" else { return nil }
+        var cursor = text.index(after: openBrace)
+        let contentStart = cursor
+        var hasSlash = false
+        while cursor < text.endIndex {
+            let ch = text[cursor]
+            if ch == "}" {
+                guard hasSlash else { return nil }
+                return (String(text[contentStart..<cursor]), text.index(after: cursor))
+            }
+            if ch == "{" || ch.isWhitespace { return nil }
+            if ch == "/" { hasSlash = true }
+            cursor = text.index(after: cursor)
+        }
+        return nil
+    }
+
+    private static func resolveReferences(_ profiles: [String: ProfileFile], profilePaths: [String: String]) throws -> [String: ProfileReference] {
+        var resolved: [String: ProfileReference] = [:]
+
+        func filename(for profileID: String) -> String {
+            profilePaths[profileID] ?? "profiles/\(profileID).yaml"
+        }
+
+        func collect(profileID: String, visiting: [String], visited: inout Set<String>,
+                     vocabulary: inout [String: String]) throws {
+            let file = filename(for: profileID)
+            guard let profile = profiles[profileID] else { return }
+            for parentID in profile.referenceExtends {
+                guard !parentID.isEmpty else {
+                    throw ConfigurationError("\(file): empty profile name in reference.extends")
+                }
+                guard profiles[parentID] != nil else {
+                    throw ConfigurationError("\(file): unknown profile \(parentID) in reference.extends")
+                }
+                if let cycleStart = visiting.firstIndex(of: parentID) {
+                    let cycle = (visiting[cycleStart...] + [parentID]).joined(separator: " -> ")
+                    throw ConfigurationError("\(file): circular reference.extends (\(cycle))")
+                }
+                if !visited.contains(parentID) {
+                    try collect(
+                        profileID: parentID,
+                        visiting: visiting + [parentID],
+                        visited: &visited,
+                        vocabulary: &vocabulary
+                    )
+                }
+            }
+            visited.insert(profileID)
+            guard let ref = profile.reference else { return }
+            for (term, detail) in ref.vocabulary ?? [:] {
+                vocabulary[term] = detail
+            }
+        }
+
+        for profileID in profiles.keys.sorted() {
+            var visited: Set<String> = []
+            var vocabulary: [String: String] = [:]
+            try collect(
+                profileID: profileID,
+                visiting: [profileID],
+                visited: &visited,
+                vocabulary: &vocabulary
+            )
+            let merged = ProfileReference(vocabulary: vocabulary.isEmpty ? nil : vocabulary)
+            if !merged.isEmpty {
+                resolved[profileID] = merged
+            }
+        }
+        return resolved
     }
 
     private static let resourceBundleName = "VoiceHatch_VoiceHatchCore.bundle"

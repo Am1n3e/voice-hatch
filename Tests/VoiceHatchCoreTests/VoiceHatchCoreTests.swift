@@ -53,7 +53,7 @@ struct VoiceHatchChecks {
             let resultWithReference = try await OllamaCleaner().clean(
                 "um we need to update the sdk for exampleproject tomorrow",
                 prompt: defaults.prompt(for: "general/dictation")!,
-                reference: ProfileReference(vocabulary: ["ExampleProject", "SDK"], abbreviations: ["SDK": "software development kit"], additional_info: ["ExampleProject is a test project."]),
+                reference: ProfileReference(vocabulary: ["ExampleProject": "a test project", "SDK": "software development kit"]),
                 configuration: local.config.cleanup)
             try expect(!resultWithReference.isEmpty && resultWithReference.lowercased().contains("exampleproject"), "Ollama accepts structured profile data")
             print("REFERENCE CLEANED: \(resultWithReference)")
@@ -298,15 +298,25 @@ struct VoiceHatchChecks {
 
         let slackURL = directory.appendingPathComponent("profiles/slack.yaml")
         let slackProfile = ConfigurationStore.defaultProfiles["slack"]!
-        let invalidMapping = slackProfile.replacingOccurrences(of: "default_prompt: slack", with: "default_prompt: nonexistent")
-        try invalidMapping.write(to: slackURL, atomically: true, encoding: .utf8)
-        try expectError({ _ = try store.load() }, "Unknown profile default rejected")
+        let legacyDefaultPrompt = slackProfile.replacingOccurrences(of: "apps: [Slack]", with: "apps: [Slack]\ndefault_prompt: slack")
+        try legacyDefaultPrompt.write(to: slackURL, atomically: true, encoding: .utf8)
+        try expectError({ _ = try store.load() }, "Removed default_prompt key rejected")
+        let legacyAppKey = slackProfile.replacingOccurrences(of: "apps: [Slack]", with: "app: Slack")
+        try legacyAppKey.write(to: slackURL, atomically: true, encoding: .utf8)
+        try expectError({ _ = try store.load() }, "Removed app key rejected")
         let multi = slackProfile + "  concise:\n    system: |\n      Make it concise.\n"
         try multi.write(to: slackURL, atomically: true, encoding: .utf8)
         let multiSettings = try store.load()
         try expect(multiSettings.profileIDs(forApplication: "Slack") == ["general/dictation", "normal", "general/notes", "slack/concise", "slack/slack"], "Multiple prompts in one app profile")
         try expect(multiSettings.profileIDs(forApplication: "Unknown") == ["general/dictation", "normal", "general/notes"], "Unmatched app sees shared prompts only")
+        try expect(multiSettings.profile(forApplication: "Slack") == "slack/slack", "First prompt in YAML order is default when default: true is not set")
         try expect(multiSettings.prompt(for: "slack/concise")?.contains("Make it concise.") == true, "Second prompt resolves")
+        let secondDefault = slackProfile + "  concise:\n    default: true\n    system: |\n      Make it concise.\n"
+        try secondDefault.write(to: slackURL, atomically: true, encoding: .utf8)
+        try expect(try store.load().profile(forApplication: "Slack") == "slack/concise", "Prompt marked default: true overrides first prompt")
+        let duplicateDefault = slackProfile.replacingOccurrences(of: "  slack:\n", with: "  slack:\n    default: true\n") + "  concise:\n    default: true\n    system: |\n      Make it concise.\n"
+        try duplicateDefault.write(to: slackURL, atomically: true, encoding: .utf8)
+        try expectError({ _ = try store.load() }, "Multiple default: true prompts in one profile rejected")
         try slackProfile.write(to: slackURL, atomically: true, encoding: .utf8)
         // Removing a named prompt or an app file is sufficient; no central
         // mapping needs to be edited, unless the removed prompt is the default.
@@ -582,17 +592,32 @@ struct VoiceHatchChecks {
 
         // Populate two isolated profile files; no test data is added to the
         // user's actual profiles. All prompts in one file share its reference.
-        let generalReference = ProfileReference(vocabulary: ["ExampleProject", "SwiftData"],
-            abbreviations: ["SDK": "software development kit"], additional_info: ["ExampleProject is a test project."])
-        let slackReference = ProfileReference(vocabulary: ["ChannelOps"],
-            abbreviations: ["ETA": "estimated time of arrival"], additional_info: ["ChannelOps is the test team."])
-        let generalConfigured = generalProfile.replacingOccurrences(of: "vocabulary: []", with: "vocabulary: [ExampleProject, SwiftData]")
-            .replacingOccurrences(of: "abbreviations: {}", with: "abbreviations: {SDK: software development kit}")
-            .replacingOccurrences(of: "additional_info: []", with: "additional_info: [ExampleProject is a test project.]")
-            + "  notes:\n    system: |\n      Test-only alternate cleanup prompt.\n"
-        let slackConfigured = slackProfile.replacingOccurrences(of: "vocabulary: []", with: "vocabulary: [ChannelOps]")
-            .replacingOccurrences(of: "abbreviations: {}", with: "abbreviations: {ETA: estimated time of arrival}")
-            .replacingOccurrences(of: "additional_info: []", with: "additional_info: [ChannelOps is the test team.]")
+        let generalReference = ProfileReference(vocabulary: [
+            "ExampleProject": "a test project",
+            "SwiftData": "",
+            "SDK": "software development kit"
+        ])
+        let slackReference = ProfileReference(vocabulary: [
+            "ChannelOps": "the test team",
+            "ETA": "estimated time of arrival"
+        ])
+        let generalConfigured = generalProfile.replacingOccurrences(
+            of: "vocabulary: {}",
+            with: """
+            vocabulary:
+                ExampleProject: a test project
+                SwiftData:
+                SDK: software development kit
+            """
+        ) + "  notes:\n    system: |\n      Test-only alternate cleanup prompt.\n"
+        let slackConfigured = slackProfile.replacingOccurrences(
+            of: "vocabulary: {}",
+            with: """
+            vocabulary:
+                ChannelOps: the test team
+                ETA: estimated time of arrival
+            """
+        )
         try generalConfigured.write(to: generalURL, atomically: true, encoding: .utf8)
         try slackConfigured.write(to: slackURL, atomically: true, encoding: .utf8)
         let referenceSettings = try store.load()
@@ -608,7 +633,7 @@ struct VoiceHatchChecks {
         let encodedReference = payload["reference"] as? [String: Any]
         try expect(messages.map(\.role) == ["system", "user"] && !messages[0].content.contains("ExampleProject"), "Reference content is not inserted into the system prompt")
         try expect(payload["transcript"] as? String == "Please update ExampleProject." && payload["context"] != nil, "Transcript and app context remain distinct")
-        try expect(encodedReference?["vocabulary"] as? [String] == generalReference.vocabulary && encodedReference?["abbreviations"] as? [String: String] == generalReference.abbreviations && encodedReference?["additional_info"] as? [String] == generalReference.additional_info, "Model user message includes all three structured reference fields")
+        try expect(encodedReference?["vocabulary"] as? [String: String] == generalReference.vocabulary, "Model user message includes structured vocabulary reference map")
         let plain = try CleanupInput(transcript: "Raw transcript", reference: ProfileReference()).messages(prompt: "Original prompt")
         try expect(plain[0].content == "Original prompt" && plain[1].content == "Raw transcript", "No reference or context preserves the original plain request")
         print("PASS: structured model request with reference and context")
@@ -793,7 +818,7 @@ struct VoiceHatchChecks {
         try expect(cliSettings.profiles["editor"]?.applicationNames == ["Editor: # special"], "Application names are safely serialized")
         try expect(cliSettings.profileIDs(forApplication: "Editor: # special").contains("editor/cleanup"), "App profile appears only for its application")
         try expect(!cliSettings.profileIDs(forApplication: "Other").contains("editor/cleanup"), "App profile is hidden elsewhere")
-        try expect(cliSettings.defaultProfileID == "general/dictation" && cliSettings.profile(forApplication: "Editor: # special") == nil, "Scaffolding does not change defaults")
+        try expect(cliSettings.defaultProfileID == "general/dictation" && cliSettings.profile(forApplication: "Editor: # special") == "editor/cleanup", "App profile defaults to its first prompt while global default stays unchanged")
         let originalShared = try Data(contentsOf: sharedURL)
         try expectError({ _ = try cliStore.initializeProfile(named: "writing") }, "Existing profiles must never be overwritten")
         try expect(try Data(contentsOf: sharedURL) == originalShared, "Existing YAML remains intact")
@@ -898,7 +923,199 @@ struct VoiceHatchChecks {
         interruptedSession.cancel()
         print("PASS: partial question recognition never publishes an answer")
 
-        print("All 42 checks passed.")
+        try testPromptCompositionAndReferenceExtends(directory: directory)
+
+        print("All 44 checks passed.")
+    }
+
+    private static func testPromptCompositionAndReferenceExtends(directory: URL) throws {
+        let fixture = directory.appendingPathComponent("composition", isDirectory: true)
+        let store = ConfigurationStore(directory: fixture)
+        let fresh = try store.load()
+
+        // Default slack/slack expands ${general/dictation} without inheriting general's reference.
+        let generalText = fresh.prompt(for: "general/dictation")!.trimmingCharacters(in: .newlines)
+        let slackText = fresh.prompt(for: "slack/slack")!
+        try expect(slackText.contains(generalText) && slackText.contains("Slack, a chat app.") && !slackText.contains("${general/dictation}"),
+                   "Default slack prompt expands ${general/dictation}")
+
+        let profilesDir = fixture.appendingPathComponent("profiles", isDirectory: true)
+
+        // Chained templating, shell-var preservation, and \${a/b} escaping.
+        let chainYAML = """
+        version: 1
+        prompts:
+          base:
+            system: |
+              Base prompt with ${HOME} literal.
+          mid:
+            system: |
+              ${chain/base}
+
+              Middle rules.
+          leaf:
+            system: |
+              ${chain/mid}
+
+              Literal token: \\${chain/base}
+        """
+        try chainYAML.write(to: profilesDir.appendingPathComponent("chain.yaml"), atomically: true, encoding: .utf8)
+        let chainSettings = try store.validateExisting()
+        let leafText = chainSettings.prompt(for: "chain/leaf")!
+        try expect(leafText.contains("Base prompt with ${HOME} literal.")
+                   && leafText.contains("Middle rules.")
+                   && leafText.contains("Literal token: ${chain/base}")
+                   && !leafText.contains("${chain/mid}"),
+                   "Chained prompt templates expand while preserving ${HOME} and escaped tokens")
+
+        // Unknown, invalid, and circular prompt references are rejected.
+        let unknownPrompt = """
+        version: 1
+        prompts:
+          bad:
+            system: |
+              ${general/missing}
+        """
+        let badURL = profilesDir.appendingPathComponent("bad.yaml")
+        try unknownPrompt.write(to: badURL, atomically: true, encoding: .utf8)
+        try expectError({ _ = try store.validateExisting() }, "Unknown prompt template reference rejected")
+
+        let threePartPrompt = """
+        version: 1
+        prompts:
+          bad:
+            system: |
+              ${general/dictation/extra}
+        """
+        try threePartPrompt.write(to: badURL, atomically: true, encoding: .utf8)
+        try expectError({ _ = try store.validateExisting() }, "Three-part prompt template reference rejected")
+
+        let selfCycle = """
+        version: 1
+        prompts:
+          loop:
+            system: |
+              ${bad/loop}
+        """
+        try selfCycle.write(to: badURL, atomically: true, encoding: .utf8)
+        try expectError({ _ = try store.validateExisting() }, "Self-referencing prompt cycle rejected")
+
+        let mutualCycle = """
+        version: 1
+        prompts:
+          a:
+            system: |
+              ${bad/b}
+          b:
+            system: |
+              ${bad/a}
+        """
+        try mutualCycle.write(to: badURL, atomically: true, encoding: .utf8)
+        try expectError({ _ = try store.validateExisting() }, "Mutual prompt cycle rejected")
+        try FileManager.default.removeItem(at: badURL)
+        try FileManager.default.removeItem(at: profilesDir.appendingPathComponent("chain.yaml"))
+        print("PASS: prompt template expansion and cycle/reference validation")
+
+        // reference.extends: decoupled from prompts; supports scalar or list, transitive & diamond merges, child overrides.
+        let generalWithRef = ConfigurationStore.defaultProfiles["general"]!.replacingOccurrences(
+            of: "vocabulary: {}",
+            with: """
+            vocabulary:
+                VoiceHatch: local macOS dictation app
+                FluidAudio:
+                UI: user interface
+                API: general api
+            """
+        )
+        try generalWithRef.write(to: profilesDir.appendingPathComponent("general.yaml"), atomically: true, encoding: .utf8)
+
+        // Slack uses ${general/dictation} but does NOT set reference.extends -> no inherited vocab.
+        let unextended = try store.validateExisting()
+        try expect(unextended.reference(for: "slack/slack") == nil,
+                   "Prompt templating alone does not inherit parent reference without reference.extends")
+
+        let teamYAML = """
+        version: 1
+        reference:
+          extends: general
+          vocabulary:
+            CoreAudio:
+            API: team api
+            PR: pull request
+        prompts:
+          standup:
+            system: |
+              ${general/dictation}
+        """
+        try teamYAML.write(to: profilesDir.appendingPathComponent("team.yaml"), atomically: true, encoding: .utf8)
+
+        let notesYAML = """
+        version: 1
+        reference:
+          extends: [general, team]
+          vocabulary:
+            NotesApp:
+            PR: project review
+        prompts:
+          note:
+            system: |
+              Clean up notes.
+        """
+        try notesYAML.write(to: profilesDir.appendingPathComponent("notes.yaml"), atomically: true, encoding: .utf8)
+
+        let extSettings = try store.validateExisting()
+        let teamRef = extSettings.reference(for: "team/standup")!
+        try expect(teamRef == ProfileReference(vocabulary: [
+            "VoiceHatch": "local macOS dictation app",
+            "FluidAudio": "",
+            "CoreAudio": "",
+            "UI": "user interface",
+            "API": "team api",
+            "PR": "pull request"
+        ]), "Scalar reference.extends merges parent vocabulary map with child overrides")
+
+        let notesRef = extSettings.reference(for: "notes/note")!
+        try expect(notesRef == ProfileReference(vocabulary: [
+            "VoiceHatch": "local macOS dictation app",
+            "FluidAudio": "",
+            "CoreAudio": "",
+            "NotesApp": "",
+            "UI": "user interface",
+            "API": "team api",
+            "PR": "project review"
+        ]), "List reference.extends [general, team] merges vocabulary maps in order")
+
+        // Ensure extends is never leaked into Ollama CleanupInput JSON payload.
+        let extMessages = try CleanupInput(transcript: "Check PR for UI", reference: notesRef).messages(prompt: "Clean.")
+        let extPayload = try JSONSerialization.jsonObject(with: Data(extMessages[1].content.utf8)) as! [String: Any]
+        let extEncodedRef = extPayload["reference"] as? [String: Any]
+        try expect(extEncodedRef?["extends"] == nil && extEncodedRef?["vocabulary"] != nil,
+                   "reference.extends is resolved locally and never sent to Ollama")
+
+        // Invalid reference cases: unknown profile, empty extends list, non-string extends, cycles, removed keys, non-string vocab value.
+        let invalidRefURL = profilesDir.appendingPathComponent("badref.yaml")
+        for badYAML in [
+            "version: 1\nreference:\n  extends: nonexistent\nprompts:\n  p:\n    system: Clean.\n",
+            "version: 1\nreference:\n  extends: []\nprompts:\n  p:\n    system: Clean.\n",
+            "version: 1\nreference:\n  extends: [123]\nprompts:\n  p:\n    system: Clean.\n",
+            "version: 1\nreference:\n  extends: badref\nprompts:\n  p:\n    system: Clean.\n",
+            "version: 1\nreference:\n  abbreviations: {SDK: dev kit}\nprompts:\n  p:\n    system: Clean.\n",
+            "version: 1\nreference:\n  additional_info: [note]\nprompts:\n  p:\n    system: Clean.\n",
+            "version: 1\nreference:\n  vocabulary: [SwiftUI]\nprompts:\n  p:\n    system: Clean.\n",
+            "version: 1\nreference:\n  vocabulary:\n    SwiftUI: 123\nprompts:\n  p:\n    system: Clean.\n",
+        ] {
+            try badYAML.write(to: invalidRefURL, atomically: true, encoding: .utf8)
+            try expectError({ _ = try store.validateExisting() }, "Invalid reference YAML rejected")
+        }
+
+        // Mutual reference.extends cycle.
+        let refCycleA = "version: 1\nreference:\n  extends: cycleb\nprompts:\n  p:\n    system: Clean.\n"
+        let refCycleB = "version: 1\nreference:\n  extends: badref\nprompts:\n  p:\n    system: Clean.\n"
+        let cycleBURL = profilesDir.appendingPathComponent("cycleb.yaml")
+        try refCycleA.write(to: invalidRefURL, atomically: true, encoding: .utf8)
+        try refCycleB.write(to: cycleBURL, atomically: true, encoding: .utf8)
+        try expectError({ _ = try store.validateExisting() }, "Mutual reference.extends cycle rejected")
+        print("PASS: reference.extends merging, decoupling, and validation")
     }
 
     @MainActor
@@ -908,8 +1125,8 @@ struct VoiceHatchChecks {
         _ = try store.load()
 
         let url = fixture.appendingPathComponent("profiles/slack.yaml")
-        let scalar = ConfigurationStore.defaultProfiles["slack"]!
-        let multi = scalar.replacingOccurrences(of: "app: Slack", with: #"app: [Slack, " Microsoft Teams "]"#)
+        let baseSlack = ConfigurationStore.defaultProfiles["slack"]!
+        let multi = baseSlack.replacingOccurrences(of: "apps: [Slack]", with: #"apps: [Slack, " Microsoft Teams "]"#)
         try multi.write(to: url, atomically: true, encoding: .utf8)
         let settings = try store.validateExisting()
         let promptID = "slack/slack"
@@ -945,23 +1162,24 @@ struct VoiceHatchChecks {
         }
 
         for (value, diagnostic) in [
-            ("[]", "app list must contain at least one application name"),
+            ("Slack", "apps must be a list of application names"),
+            ("[]", "apps list must contain at least one application name"),
             (#"[Slack, "  "]"#, "empty app name at entry 2"),
             (#"[Slack, " sLaCK "]"#, "duplicate application sLaCK at entry 2"),
-            ("[Slack, 42]", "app entry 2 must be an application name string"),
-            ("[Slack, true]", "app entry 2 must be an application name string"),
-            ("[Slack, ~]", "app entry 2 must be an application name string"),
-            ("[Slack, [Teams]]", "app entry 2 must be an application name string"),
-            ("{Slack: Teams}", "app must be an application name string or a list"),
-            ("null", "app must be an application name string or a list")
+            ("[Slack, 42]", "apps entry 2 must be an application name string"),
+            ("[Slack, true]", "apps entry 2 must be an application name string"),
+            ("[Slack, ~]", "apps entry 2 must be an application name string"),
+            ("[Slack, [Teams]]", "apps entry 2 must be an application name string"),
+            ("{Slack: Teams}", "apps must be a list of application names"),
+            ("null", "apps must be a list of application names")
         ] {
-            try scalar.replacingOccurrences(of: "app: Slack", with: "app: \(value)")
+            try baseSlack.replacingOccurrences(of: "apps: [Slack]", with: "apps: \(value)")
                 .write(to: url, atomically: true, encoding: .utf8)
             try expectConfigError(store, containing: ["profiles/slack.yaml", diagnostic])
         }
         try multi.write(to: url, atomically: true, encoding: .utf8)
         let teamsURL = fixture.appendingPathComponent("profiles/teams.yml")
-        try scalar.replacingOccurrences(of: "app: Slack", with: #"app: " microsoft TEAMS ""#)
+        try baseSlack.replacingOccurrences(of: "apps: [Slack]", with: #"apps: [" microsoft TEAMS "]"#)
             .write(to: teamsURL, atomically: true, encoding: .utf8)
         try expectConfigError(store, containing: ["profiles/teams.yml", "duplicate application microsoft TEAMS", "profiles/slack.yaml"])
         print("PASS: multi-app YAML, widget choices, defaults, Slack-only context, and validation")

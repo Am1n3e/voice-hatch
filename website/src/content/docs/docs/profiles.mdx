@@ -7,13 +7,13 @@ import { generalProfile } from '../../../lib/defaults';
 
 ## How profiles work
 
-Store one `.yaml` or `.yml` file per profile in `~/.config/voicehatch/profiles/`. Each file defines one or more named prompts for different use cases. Set `app` to one name or a list of names to make the prompts available in those applications. Omit `app` to make the profile shared.
+Store one `.yaml` or `.yml` file per profile in `~/.config/voicehatch/profiles/`. Each file defines one or more named prompts for different use cases. Set `apps` to a list of application names to make the prompts available in those applications. Omit `apps` to make the profile shared.
 
 A prompt ID uses the format `filename/prompt_name`, without the file extension. For example, `notes/tasks` refers to the `tasks` prompt in `profiles/notes.yaml`.
 
 - **Default** (`general/dictation`) is the installed general-purpose prompt.
 - **No cleanup** (`normal`) is built in and does not require a profile file. Direct submission bypasses Ollama.
-- A profile's `default_prompt` takes precedence over the global default in every listed app. If omitted, the global default applies. Use `normal` to automatically choose No cleanup in those apps.
+- In an app-specific profile, add `default: true` to a prompt to make it the default for every listed app. If no prompt sets `default: true`, the first prompt in the file is used as the default.
 - A manual choice in the widget overrides the default for that recording. The selector shows shared prompts and prompts for the source app, with descriptions and relative file paths.
 
 ## Create a profile
@@ -22,8 +22,7 @@ Use the [CLI](/docs/cli/#profile-init) to create a template, or write the YAML f
 
 ```yaml
 version: 1
-app: Notes
-default_prompt: tasks
+apps: [Notes]
 prompts:
   tasks:
     description: Turn dictation into actionable tasks.
@@ -32,39 +31,60 @@ prompts:
       Preserve any deadlines and do not invent new tasks.
       Return only the list.
   concise:
+    default: true
     description: Concise notes.
     system: |
       Clean up the text concisely without changing its meaning.
       Return only the transformed text.
 ```
 
-To make one profile available in Slack and Microsoft Teams, use the following YAML field in that profile:
+To make one profile available in Slack and Microsoft Teams, list both apps under `apps`:
 
 ```yaml
-app: [Slack, Microsoft Teams]
+apps: [Slack, Microsoft Teams]
 ```
 
-Application matching uses the macOS app name and ignores case and surrounding whitespace. A list must have at least one non-blank name. Each app can appear only once across all profiles, including within a list. If a prompt requests `slack_thread` context, it can capture the original reply thread in Slack. In Teams and other apps, cleanup continues without that context.
+Application matching uses the macOS app name and ignores case and surrounding whitespace. `apps` must be a list with at least one non-blank name. Each app can appear only once across all profiles. If a prompt requests `slack_thread` context, it can capture the original reply thread in Slack. In Teams and other apps, cleanup continues without that context.
 
-Shared profiles omit `app` and use `cleanup.default_profile` in [config.yaml](/docs/configuration/) if they should be selected by default. `normal` is a reserved prompt name.
+Shared profiles omit `apps` and use `cleanup.default_profile` in [config.yaml](/docs/configuration/) if they should be selected by default. `normal` is a reserved prompt name.
 
-## Reference material
+## Reuse prompts
 
-Add reference information at the profile level to help the model understand your terminology. All prompts in the profile share it.
+Include another prompt's text inside `system` using `${profile/prompt}`:
+
+```yaml
+prompts:
+  slack:
+    description: Conversational messages with thread context.
+    system: |
+      ${general/dictation}
+
+      Context: This message is for Slack, a chat app.
+      - Structure it for chat: short, direct, natural sentences rather than formal prose or long paragraphs.
+      - Don't add greetings, sign-offs, or emoji.
+```
+
+Prompt references always use the explicit two-part `profile/prompt` form (for example, `${general/dictation}`). They expand recursively and are validated by `voicehatch config validate` (missing prompts and circular references are rejected). Tokens without a `/` such as `${HOME}` are left unchanged; prefix with a backslash (`\${general/dictation}`) to emit a literal token.
+
+Prompt templating only includes prompt text—`context`, `description`, and `reference` stay independent.
+
+## Reference vocabulary
+
+Add a `reference.vocabulary` map at the profile level to help the model understand your terminology, acronyms, and preferred spellings. All prompts in the profile share it. Leave a term's value empty when only spelling matters, or add a short detail or expansion.
 
 ```yaml
 reference:
+  extends: [general, team]   # optional: profile name or list of profile names
   vocabulary:
-    - SwiftUI
-    - VoiceHatch
-  abbreviations:
+    SwiftUI:
+    VoiceHatch: local macOS dictation app
     SDK: software development kit
     ETA: estimated time of arrival
-  additional_info:
-    - VoiceHatch is the project name.
 ```
 
-Vocabulary, abbreviations and additional information are sent to the local Ollama model separately from the prompt instructions. They help resolve ambiguity without inserting unrelated facts. A prompt can also request [conversation context](/docs/context/), and a [spoken instruction](/docs/dictation/#add-a-spoken-instruction) can augment its transformation at submission time.
+Use optional `reference.extends` (a profile name or list of profile names) to inherit vocabulary from other profiles. When omitted, nothing is inherited—even if a prompt includes `${general/dictation}`. When set, entries merge in order with later profiles and the current profile overriding earlier entries for the same term.
+
+Reference vocabulary is sent to the local Ollama model separately from the prompt instructions. It helps resolve ambiguity without inserting unrelated facts. A prompt can also request [conversation context](/docs/context/), and a [spoken instruction](/docs/dictation/#add-a-spoken-instruction) can augment its transformation at submission time.
 
 ## Installed default
 

@@ -36,6 +36,12 @@ trap 'rm -rf "$icon_work"' EXIT
 mkdir -p "$icon_work/VoiceHatch.iconset"
 swift scripts/generate-icon.swift "$icon_work/VoiceHatch.iconset"
 iconutil -c icns "$icon_work/VoiceHatch.iconset" -o "$app_dir/Contents/Resources/VoiceHatch.icns"
+# Include the default configuration and profile YAML files.
+defaults_dir="$app_dir/Contents/Resources/Defaults"
+rm -rf "$defaults_dir"
+mkdir -p "$defaults_dir/profiles"
+install -m 0644 Sources/VoiceHatchCore/Defaults/config.yaml "$defaults_dir/config.yaml"
+install -m 0644 Sources/VoiceHatchCore/Defaults/profiles/*.yaml "$defaults_dir/profiles/"
 # Include the checked-in third-party licenses and model attributions.
 license_dir="$app_dir/Contents/Resources/Licenses"
 mkdir -p "$license_dir"

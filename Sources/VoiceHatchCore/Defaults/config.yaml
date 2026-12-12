@@ -1,0 +1,15 @@
+version: 1
+shortcut: "ctrl+alt+space"
+recording:
+  input_device: default
+  max_duration_seconds: 300
+transcription:
+  engine: fluidaudio
+  model: parakeet-eou
+cleanup:
+  provider: ollama
+  default_profile: general/dictation
+  base_url: "http://127.0.0.1:11434"
+  model: "qwen2.5:3b"
+  temperature: 0.0
+  timeout_seconds: 60

@@ -1,0 +1,22 @@
+version: 1
+app: Slack
+default_prompt: slack
+reference:
+  vocabulary: []
+  abbreviations: {}
+  additional_info: []
+prompts:
+  slack:
+    description: Conversational messages with thread context.
+    context:
+      sources: [slack_thread]
+      max_messages: 8
+      max_chars: 4000
+    system: |
+      Clean up dictated English for a Slack message.
+      Make it clear, concise, conversational, and natural.
+      Correct punctuation, capitalization, transcription errors, and repetitions.
+      Preserve meaning, names, facts, and the speaker's tone.
+      Do not add greetings, sign-offs, emoji, invented facts, or commentary.
+      Use supplied thread messages as reference to resolve what the speaker is replying to.
+      Return only the message.

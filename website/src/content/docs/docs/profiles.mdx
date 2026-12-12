@@ -3,7 +3,7 @@ title: Profiles
 description: Define app- and use-case-specific transformations using YAML.
 ---
 import { Code } from '@astrojs/starlight/components';
-import { generalProfile } from '../../../lib/defaults';
+import { agentProfile, generalProfile } from '../../../lib/defaults';
 
 ## How profiles work
 
@@ -83,9 +83,13 @@ Use optional `reference.extends` (a profile name or list of profile names) to in
 
 Reference vocabulary is sent to the local Ollama model separately from the prompt instructions. It helps resolve ambiguity without inserting unrelated facts. A prompt can also request [conversation context](/docs/context/), and a [spoken instruction](/docs/usage/#add-a-spoken-instruction) can augment its transformation at submission time.
 
-## Installed default
+## Installed defaults
 
 <Code code={generalProfile} lang="yaml" title="profiles/general.yaml" />
+
+<Code code={agentProfile} lang="yaml" title="profiles/agent.yaml" />
+
+For CLI coding agents such as Claude Code or pi, add your terminal or editor app name (for example `Ghostty`, `Terminal`, `iTerm2`, `Cursor`, or `Visual Studio Code`) to `apps` in `profiles/agent.yaml`, or omit `apps` to make it available everywhere.
 
 ## Apply changes
 

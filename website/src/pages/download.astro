@@ -1,38 +1,30 @@
 ---
 import { sitePath } from '../lib/site-path';
 import SiteLayout from '../layouts/SiteLayout.astro';
-import { architecture, minimumMacOS, version, dmgUrl, dmgIsPreview, sha256, sourceUrl } from '../lib/release';
+import { architecture, minimumMacOS, version, dmgIsPreview, sourceUrl } from '../lib/release';
 ---
-<SiteLayout title="Download VoiceHatch">
+<SiteLayout title="Install VoiceHatch">
   <section class="container page narrow">
 
-    <h1>Download VoiceHatch.</h1>
+    <h1>Install VoiceHatch.</h1>
     <p>Always free and source-available. A lightweight menu bar app for on-device English dictation and optional local AI cleanup, with no accounts or license keys.</p>
     <div class="download-card">
       <img src={sitePath('/voicehatch.svg')} width="80" height="80" alt="VoiceHatch icon"/>
-      <div><h2>VoiceHatch {version}</h2><p>{architecture} · macOS {minimumMacOS} or later</p><p>{dmgIsPreview ? 'Development preview (.dmg)' : 'Disk image (.dmg)'}</p></div>
-      {dmgUrl ? <a href={dmgUrl} class="button button-primary">{dmgIsPreview ? 'Download preview' : 'Download DMG'}</a> : <span class="button" aria-disabled="true">Not yet published</span>}
+      <div><h2>VoiceHatch {version}</h2><p>{architecture} · macOS {minimumMacOS} or later</p><p>Distributed via Homebrew Cask (includes the <code>voicehatch</code> CLI)</p></div>
     </div>
-    {dmgIsPreview && <div class="notice"><strong>Ad-hoc signed — not notarized.</strong> VoiceHatch is not signed with an Apple Developer ID. If macOS blocks it on first launch, allow it in <strong>System Settings → Privacy &amp; Security</strong>, run <code>xattr -rd com.apple.quarantine /Applications/VoiceHatch.app</code>, or <a href={sitePath('/docs/getting-started/#build-from-source')}>build from source</a>.</div>}
-    {dmgUrl ? <p class="checksum">SHA-256: {sha256}</p> : <div class="notice">The public DMG is not available yet. This page will link to the release when it is published.</div>}
-    {dmgUrl && (
-      <>
-        <h2>Install with Homebrew</h2>
-        <p>Installs VoiceHatch.app and links the <code>voicehatch</code> CLI into your PATH:</p>
-        <div class="code-card terminal">
-          <div class="code-title">Terminal</div>
-          <pre><code><span class="code-key">$</span> brew tap am1n3e/voice-hatch {sourceUrl}
+    <div class="code-card terminal">
+      <div class="code-title">Terminal</div>
+      <pre><code><span class="code-key">$</span> brew tap am1n3e/voice-hatch {sourceUrl}
 <span class="code-key">$</span> brew install --cask am1n3e/voice-hatch/voicehatch</code></pre>
-        </div>
-      </>
-    )}
-    <h2>Install from DMG</h2>
+    </div>
+    {dmgIsPreview && <div class="notice"><strong>Ad-hoc signed — not notarized.</strong> VoiceHatch is not signed with an Apple Developer ID. On first launch, allow it in <strong>System Settings → Privacy &amp; Security</strong> or run <code>xattr -rd com.apple.quarantine /Applications/VoiceHatch.app</code>.</div>}
+    <h2>After installing</h2>
     <ol>
-      <li>Open the downloaded DMG.</li>
-      <li>Drag VoiceHatch into your Applications folder.</li>
-      <li>Open VoiceHatch and grant microphone access when you first record.</li>
+      <li>Open VoiceHatch from Applications and grant microphone access when you first record.</li>
+      <li>For optional text cleanup, <a href={sitePath('/docs/#install-ollama')}>install Ollama and a local model</a> (or choose <strong>No cleanup</strong>).</li>
+      <li>For automatic paste, enable Accessibility access in System Settings.</li>
     </ol>
-    <p>Before using the Default profile or other text transformations, <a href={sitePath('/docs/getting-started/#install-ollama')}>install Ollama and a local model</a>. For automatic text insertion, enable Accessibility access.</p>
-    <div class="actions"><a href={sitePath('/docs/getting-started/')} class="button button-secondary">Installation guide</a><a href={sitePath('/docs/getting-started/#build-from-source')} class="text-link">Build and run locally</a><a href={sitePath('/changelog/')} class="text-link">Release notes</a><a href={sourceUrl + '/releases'} class="text-link">GitHub releases</a></div>
+    <p>Update later with <code>brew upgrade --cask voicehatch</code>.</p>
+    <div class="actions"><a href={sitePath('/docs/')} class="button button-secondary">Documentation</a><a href={sitePath('/docs/#build-from-source')} class="text-link">Build from source</a><a href={sitePath('/changelog/')} class="text-link">Release notes</a></div>
   </section>
 </SiteLayout>

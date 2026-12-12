@@ -43,7 +43,7 @@ const path = Astro.url.pathname;
             <svg class="icon-sun" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
             <svg class="icon-moon" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
           </button>
-          <a class="button button-primary small-button" href={sitePath('/download/')} aria-current={path.startsWith(sitePath('/download/')) ? 'page' : undefined}>Download</a>
+          <a class="button button-primary small-button" href={sitePath('/download/')} aria-current={path.startsWith(sitePath('/download/')) ? 'page' : undefined}>Install</a>
         </nav>
       </div>
     </header>
@@ -52,7 +52,7 @@ const path = Astro.url.pathname;
       <div class="container footer-inner">
         <a class="brand" href={sitePath('/')}><img src={sitePath('/voicehatch.svg')} alt="" width="40" height="40"/>VoiceHatch</a>
         <div class="footer-links">
-          <a href={sitePath('/download/')}>Download</a><a href={sitePath('/docs/')}>Documentation</a><a href={sourceUrl}>Source code</a><a href={sourceUrl + '/blob/main/LICENSE'}>License</a><a href={sitePath('/changelog/')}>Changelog</a><a href={sitePath('/privacy/')}>Privacy</a>
+          <a href={sitePath('/download/')}>Install</a><a href={sitePath('/docs/')}>Documentation</a><a href={sourceUrl}>Source code</a><a href={sourceUrl + '/blob/main/LICENSE'}>License</a><a href={sitePath('/changelog/')}>Changelog</a><a href={sitePath('/privacy/')}>Privacy</a>
         </div>
 
       </div>

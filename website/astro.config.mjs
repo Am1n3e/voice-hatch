@@ -38,7 +38,6 @@ export default defineConfig({
       sidebar: [
         { label: 'Getting started', items: [
           { label: 'Overview', slug: 'docs' },
-          { label: 'Installation', slug: 'docs/getting-started' },
           { label: 'Dictation', slug: 'docs/dictation' },
         ] },
         { label: 'Configuration', items: [
@@ -53,7 +52,7 @@ export default defineConfig({
         { label: 'Help', items: [
           { label: 'Troubleshooting', slug: 'docs/troubleshooting' },
           { label: 'Privacy', link: '/privacy/' },
-          { label: 'Downloads', link: '/download/' },
+          { label: 'Install', link: '/download/' },
           { label: 'Changelog', link: '/changelog/' },
         ] },
       ],

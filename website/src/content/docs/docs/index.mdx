@@ -9,7 +9,36 @@ VoiceHatch is an always-free, source-available dictation app for macOS built on 
 
 Licensed under [Apache 2.0 with the Commons Clause](https://github.com/Am1n3e/voice-hatch/blob/main/LICENSE) (free to use, inspect, modify, and share; selling is restricted). Libraries and separately downloaded models keep their own [third-party licenses](https://github.com/Am1n3e/voice-hatch/tree/main/licenses).
 
-## Install
+## 1. Install dependencies (optional)
+
+[Ollama](https://ollama.com/) is an **optional** local LLM runner that powers AI text cleanup and formatting in VoiceHatch. Without it, on-device English speech recognition and [agent questions](/docs/questions/) still work out of the box.
+
+**What Ollama adds:**
+
+- Fixes punctuation, grammar, and filler words automatically.
+- Formats transcripts with app- and use-case-specific [profiles](/docs/profiles/) (for example, Slack replies or to-do lists) using your custom vocabulary and abbreviations.
+- Applies [spoken editing instructions](/docs/usage/#add-a-spoken-instruction) and optional [conversation context](/docs/context/).
+
+**Without Ollama:** skip this step and choose **No cleanup** in the recording widget (or set `cleanup.default_profile: normal` in [config.yaml](/docs/configuration/) after installing VoiceHatch).
+
+### Install Ollama
+
+Install and start Ollama via Homebrew (or use [Ollama for macOS](https://ollama.com/download/mac)):
+
+```sh
+brew install ollama
+brew services start ollama
+```
+
+Optional: to keep Ollama strictly local, set `"disable_ollama_cloud": true` in `~/.ollama/server.json` and restart Ollama.
+
+Pull a local model whose license fits your use (see [local model options](/docs/configuration/#local-model-options)), for example Apache 2.0-licensed Qwen 3.5 2B:
+
+```sh
+ollama pull qwen3.5:2b-q4_K_M
+```
+
+## 2. Install VoiceHatch
 
 Requires an **{architecture} Mac** running **macOS {minimumMacOS} or later**.
 
@@ -26,37 +55,36 @@ Update later with `brew upgrade --cask voicehatch`.
   </>
 )}
 
-Open VoiceHatch from Applications — it runs in the menu bar. Press **Control + Option + Space** to start dictating.
+Open VoiceHatch from Applications—it runs in the menu bar. Press **Control + Option + Space** to start dictating.
 
-## Permissions
+- **If you installed Ollama:** set `cleanup.model` in `~/.config/voicehatch/config.yaml` to the model you pulled (see [Configuration](/docs/configuration/#local-model-options)) and run `voicehatch config reload`.
+- **If you skipped Ollama:** select **No cleanup** in the widget, or set `cleanup.default_profile: normal` in `config.yaml` and run `voicehatch config reload`.
+- **Speech model:** on your first dictation, VoiceHatch downloads and caches the English Parakeet model via FluidAudio ([NVIDIA Open Model License](https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-open-model-license/)). Subsequent recognition runs offline on your Mac.
 
-- **Microphone:** granted on first recording.
-- **Accessibility (optional):** enable in **System Settings → Privacy & Security → Accessibility** (or via **Enable Auto-Paste…** in the menu) for automatic paste and Slack thread context. Without it, transcripts are copied to the clipboard. After a Homebrew upgrade, toggle VoiceHatch off and back on if auto-paste stops working.
+## 3. Permissions
 
-## Install Ollama
+### Microphone (required)
 
-Required only for text transformation profiles (select **No cleanup** to dictate without Ollama).
+macOS prompts for microphone access on your first recording. Grant access so VoiceHatch can transcribe your speech.
 
-Install and start Ollama via Homebrew (or [Ollama for macOS](https://ollama.com/download/mac)):
+### Accessibility (optional)
 
-```sh
-brew install ollama
-brew services start ollama
-```
+Accessibility permission is **not required** to use VoiceHatch.
 
-Optional: to keep Ollama strictly local, set `"disable_ollama_cloud": true` in `~/.ollama/server.json` and restart Ollama.
+**What Accessibility adds:**
 
-Pull a local model whose license fits your use (see [local model options](/docs/configuration/#local-model-options)), for example Apache 2.0-licensed Qwen 3.5 2B:
+- **Automatic paste:** inserts the finished text directly into the focused text field when you submit.
+- **Selected-text context:** lets local cleanup reference text you highlighted before triggering dictation with the shortcut.
+- **Slack thread context:** lets Slack prompts read visible messages in the active reply thread.
 
-```sh
-ollama pull qwen3.5:2b-q4_K_M
-```
+**How to enable it:** allow VoiceHatch in **System Settings → Privacy & Security → Accessibility**, or choose **Enable Auto-Paste…** from the menu bar icon. After a Homebrew upgrade or local rebuild, toggle VoiceHatch off and back on if auto-paste stops working.
 
-Then set `cleanup.model` in [config.yaml](/docs/configuration/) and run `voicehatch config reload`.
+**When Accessibility is not enabled:**
 
-## Speech model
-
-On first dictation, VoiceHatch downloads and caches the English Parakeet model via FluidAudio ([NVIDIA Open Model License](https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-open-model-license/)). Subsequent recognition runs offline on your Mac.
+- Dictation and local cleanup still work normally.
+- Every finished result is copied to your clipboard—press **Command + V** to paste it manually, or choose **Copy Last Result** from the menu bar to copy it again.
+- Selected-text and Slack thread context are skipped; cleanup runs on your transcript without them.
+- On your first dictation without Accessibility enabled, macOS prompts once to grant access. You can dismiss the prompt and keep using clipboard paste, or enable it later at any time.
 
 ## Build from source
 
@@ -66,7 +94,7 @@ Requires Swift 6+ and macOS Command Line Tools (`xcode-select --install`):
 
 ## Guide
 
-- [Dictation](/docs/dictation/) — record, transform, and deliver text.
+- [Usage](/docs/usage/) — record, transform, and deliver text.
 - [Configuration file](/docs/configuration/) — shortcut, recording limits, and model settings.
 - [Profiles](/docs/profiles/) — app- and use-case-specific prompts, vocabulary, and abbreviations.
 - [Conversation context](/docs/context/) — include visible Slack thread messages during cleanup.

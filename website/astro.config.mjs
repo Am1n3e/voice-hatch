@@ -38,7 +38,7 @@ export default defineConfig({
       sidebar: [
         { label: 'Getting started', items: [
           { label: 'Overview', slug: 'docs' },
-          { label: 'Dictation', slug: 'docs/dictation' },
+          { label: 'Usage', slug: 'docs/usage' },
         ] },
         { label: 'Configuration', items: [
           { label: 'Configuration file', slug: 'docs/configuration' },

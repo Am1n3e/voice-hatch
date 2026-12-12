@@ -744,12 +744,12 @@ private struct ProfileMenuRow: View {
                             .foregroundStyle(.white.opacity(0.58))
                             .lineLimit(1)
                         Spacer(minLength: 0)
-                        Text(option.applicationName ?? "All apps")
+                        Text(option.applicationLabel ?? "All apps")
                             .font(.system(size: 9.5, weight: .medium))
-                            .foregroundStyle(option.applicationName == nil ? .white.opacity(0.38) : tint.opacity(0.75))
+                            .foregroundStyle(option.applicationLabel == nil ? .white.opacity(0.38) : tint.opacity(0.75))
                             .lineLimit(1)
                             .truncationMode(.tail)
-                            .frame(maxWidth: 96, alignment: .trailing)
+                            .frame(maxWidth: 156, alignment: .trailing)
                             .layoutPriority(1)
                     }
                 }
@@ -771,9 +771,9 @@ private struct ProfileMenuRow: View {
         }
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
-        .help("\(option.name) — \(option.description) · \(option.relativePath ?? "Built-in") · \(option.applicationName ?? "All apps")")
+        .help("\(option.name) — \(option.description) · \(option.relativePath ?? "Built-in") · \(option.applicationLabel ?? "All apps")")
         .accessibilityLabel(option.name)
-        .accessibilityHint("\(option.description) · \(option.relativePath ?? "Built-in") · \(option.applicationName ?? "All apps")")
+        .accessibilityHint("\(option.description) · \(option.relativePath ?? "Built-in") · \(option.applicationLabel ?? "All apps")")
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }

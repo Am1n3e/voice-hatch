@@ -41,6 +41,7 @@ public final class SessionController: ObservableObject {
     private var advanceToInstruction = false
     private var sessionSettings: Settings?
     private var sessionContext: CleanupContext?
+    private var sessionSelectedText: String?
 
     /// During an active recording, use the session's original prompt file;
     /// configuration reloads and removed profiles only affect future sessions.
@@ -126,7 +127,7 @@ public final class SessionController: ObservableObject {
         }
     }
 
-    public func toggle() {
+    public func toggle(captureSelection: Bool = false) {
         switch state {
         case .recording:
             if canSubmitRecording { stop() }
@@ -134,16 +135,20 @@ public final class SessionController: ObservableObject {
         case .loadingModel, .preparing:
             cancel()
         default:
-            if !state.active { start() }
+            if !state.active { start(captureSelection: captureSelection) }
         }
     }
 
     public func start() {
+        start(captureSelection: false)
+    }
+
+    private func start(captureSelection: Bool) {
         guard !state.active, let settings else { return }
         // The hotkey handler's first action: snapshot focus before any
         // widget, microphone permission prompt, or model loading.
+        sessionSelectedText = activeQuestion == nil ? output.captureTarget(includeSelection: captureSelection) : nil
         let application = activeQuestion == nil ? applicationName() : nil
-        if activeQuestion == nil { output.captureTarget() }
         sourceApplicationName = application
         isQuestionSession = activeQuestion != nil
         sessionSettings = settings
@@ -273,7 +278,8 @@ public final class SessionController: ObservableObject {
                     do {
                         let reference = sessionProfileID.flatMap { self.sessionSettings?.reference(for: $0) }
                         let cleaned = try await cleaner.clean(text, prompt: prompt, context: sessionContext,
-                                                              reference: reference, configuration: settings.config.cleanup)
+                                                              reference: reference, selectedText: sessionSelectedText,
+                                                              configuration: settings.config.cleanup)
                         guard !Task.isCancelled, sessionID == id else { return }
                         guard !cleaned.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
                             throw ConfigurationError("Cleanup returned empty text")
@@ -442,6 +448,7 @@ public final class SessionController: ObservableObject {
         partialTranscript = ""
         sessionSettings = nil
         sessionContext = nil
+        sessionSelectedText = nil
         sessionProfileID = nil
         interactiveTranscript = nil
         advanceToInstruction = false
@@ -470,6 +477,7 @@ public final class SessionController: ObservableObject {
         partialTranscript = ""
         sessionSettings = nil
         sessionContext = nil
+        sessionSelectedText = nil
         sessionProfileID = nil
         contextMessageCount = nil
         interactiveTranscript = nil

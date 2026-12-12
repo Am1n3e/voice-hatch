@@ -25,7 +25,7 @@ Clipboard output is the fallback when the original editable field is unavailable
 - Focus the intended field before starting dictation and keep it focused until submission completes.
 - Press Command-V to paste manually, or use **Copy Last Result**.
 
-For a local rebuild, macOS may retain an outdated Accessibility entry. Remove the stale VoiceHatch entry and re-add the rebuilt application bundle.
+For a local rebuild or an ad-hoc signed Homebrew upgrade (`brew upgrade --cask voicehatch`), macOS may retain an outdated Accessibility entry. Toggle VoiceHatch off and back on—or remove the stale entry and re-add the application bundle—in **System Settings → Privacy & Security → Accessibility**.
 
 ## Text transformation fails
 

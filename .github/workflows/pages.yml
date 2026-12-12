@@ -20,6 +20,8 @@ jobs:
       pages: read
     steps:
       - uses: actions/checkout@v4
+      - name: Verify Homebrew cask matches release metadata
+        run: ./scripts/sync-cask.sh --check
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:

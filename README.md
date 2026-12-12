@@ -16,6 +16,21 @@ Agents can queue a question using `voicehatch ask question.md --output response.
 
 ![An AI agent queues a question, waits for the user to answer by voice, and reads the response file](assets/agent-ask.gif)
 
+## Install with Homebrew
+
+Requires an Apple silicon Mac running macOS 14 or later.
+
+```sh
+brew tap am1n3e/voice-hatch https://github.com/Am1n3e/voice-hatch
+brew install --cask am1n3e/voice-hatch/voicehatch
+```
+
+Homebrew installs `VoiceHatch.app` and links the `voicehatch` CLI onto your `PATH`. Because VoiceHatch is ad-hoc signed rather than notarized by Apple, if macOS blocks first launch, allow it in **System Settings → Privacy & Security** or run:
+
+```sh
+xattr -rd com.apple.quarantine /Applications/VoiceHatch.app
+```
+
 ## Build and run locally
 
 Requires an Apple silicon Mac running macOS 14 or later, Swift 6+, and the macOS command line tools (`xcode-select --install`).

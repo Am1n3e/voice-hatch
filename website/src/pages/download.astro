@@ -13,9 +13,20 @@ import { architecture, minimumMacOS, version, dmgUrl, dmgIsPreview, sha256, sour
       <div><h2>VoiceHatch {version}</h2><p>{architecture} · macOS {minimumMacOS} or later</p><p>{dmgIsPreview ? 'Development preview (.dmg)' : 'Disk image (.dmg)'}</p></div>
       {dmgUrl ? <a href={dmgUrl} class="button button-primary">{dmgIsPreview ? 'Download preview' : 'Download DMG'}</a> : <span class="button" aria-disabled="true">Not yet published</span>}
     </div>
-    {dmgIsPreview && <div class="notice"><strong>Development preview — not notarized.</strong> This build is ad-hoc signed, not signed with an Apple Developer ID. macOS may prevent it from opening. You can <a href={sitePath('/docs/getting-started/#build-from-source')}>build from source</a> or wait for a notarized release.</div>}
-    {dmgUrl ? <p class="checksum">SHA-256: {sha256}</p> : <div class="notice">The public DMG is not available yet. This page will link to the signed, notarized release when it is published.</div>}
-    <h2>Install in three steps</h2>
+    {dmgIsPreview && <div class="notice"><strong>Ad-hoc signed — not notarized.</strong> VoiceHatch is not signed with an Apple Developer ID. If macOS blocks it on first launch, allow it in <strong>System Settings → Privacy &amp; Security</strong>, run <code>xattr -rd com.apple.quarantine /Applications/VoiceHatch.app</code>, or <a href={sitePath('/docs/getting-started/#build-from-source')}>build from source</a>.</div>}
+    {dmgUrl ? <p class="checksum">SHA-256: {sha256}</p> : <div class="notice">The public DMG is not available yet. This page will link to the release when it is published.</div>}
+    {dmgUrl && (
+      <>
+        <h2>Install with Homebrew</h2>
+        <p>Installs VoiceHatch.app and links the <code>voicehatch</code> CLI into your PATH:</p>
+        <div class="code-card terminal">
+          <div class="code-title">Terminal</div>
+          <pre><code><span class="code-key">$</span> brew tap am1n3e/voice-hatch {sourceUrl}
+<span class="code-key">$</span> brew install --cask am1n3e/voice-hatch/voicehatch</code></pre>
+        </div>
+      </>
+    )}
+    <h2>Install from DMG</h2>
     <ol>
       <li>Open the downloaded DMG.</li>
       <li>Drag VoiceHatch into your Applications folder.</li>

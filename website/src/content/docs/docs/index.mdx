@@ -1,0 +1,75 @@
+---
+title: VoiceHatch documentation
+description: Install, use, configure, and integrate VoiceHatch.
+---
+import { Code } from '@astrojs/starlight/components';
+import { minimumMacOS, architecture, dmgIsPreview, sourceUrl } from '../../../lib/release';
+
+VoiceHatch is an always-free, source-available dictation app for macOS built on local open-source libraries and AI models. Speech recognition runs on-device with FluidAudio and Parakeet, and an optional local Ollama model formats transcripts for your active app and use case. No accounts, analytics, or cloud services.
+
+Licensed under [Apache 2.0 with the Commons Clause](https://github.com/Am1n3e/voice-hatch/blob/main/LICENSE) (free to use, inspect, modify, and share; selling is restricted). Libraries and separately downloaded models keep their own [third-party licenses](https://github.com/Am1n3e/voice-hatch/tree/main/licenses).
+
+## Install
+
+Requires an **{architecture} Mac** running **macOS {minimumMacOS} or later**.
+
+Install `VoiceHatch.app` and link the `voicehatch` CLI onto your `PATH` with Homebrew:
+
+<Code code={`brew tap am1n3e/voice-hatch ${sourceUrl}\nbrew install --cask am1n3e/voice-hatch/voicehatch`} lang="sh" />
+
+Update later with `brew upgrade --cask voicehatch`.
+
+{dmgIsPreview && (
+  <>
+    <p><strong>First launch (ad-hoc signed):</strong> VoiceHatch is not notarized by Apple. If macOS blocks it on first launch or after an upgrade, allow it in <strong>System Settings → Privacy &amp; Security</strong> or run:</p>
+    <Code code="xattr -rd com.apple.quarantine /Applications/VoiceHatch.app" lang="sh" />
+  </>
+)}
+
+Open VoiceHatch from Applications — it runs in the menu bar. Press **Control + Option + Space** to start dictating.
+
+## Permissions
+
+- **Microphone:** granted on first recording.
+- **Accessibility (optional):** enable in **System Settings → Privacy & Security → Accessibility** (or via **Enable Auto-Paste…** in the menu) for automatic paste and Slack thread context. Without it, transcripts are copied to the clipboard. After a Homebrew upgrade, toggle VoiceHatch off and back on if auto-paste stops working.
+
+## Install Ollama
+
+Required only for text transformation profiles (select **No cleanup** to dictate without Ollama).
+
+Install and start Ollama via Homebrew (or [Ollama for macOS](https://ollama.com/download/mac)):
+
+```sh
+brew install ollama
+brew services start ollama
+```
+
+Optional: to keep Ollama strictly local, set `"disable_ollama_cloud": true` in `~/.ollama/server.json` and restart Ollama.
+
+Pull a local model whose license fits your use (see [local model options](/docs/configuration/#local-model-options)), for example Apache 2.0-licensed Qwen 3.5 2B:
+
+```sh
+ollama pull qwen3.5:2b-q4_K_M
+```
+
+Then set `cleanup.model` in [config.yaml](/docs/configuration/) and run `voicehatch config reload`.
+
+## Speech model
+
+On first dictation, VoiceHatch downloads and caches the English Parakeet model via FluidAudio ([NVIDIA Open Model License](https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-open-model-license/)). Subsequent recognition runs offline on your Mac.
+
+## Build from source
+
+Requires Swift 6+ and macOS Command Line Tools (`xcode-select --install`):
+
+<Code code={`git clone ${sourceUrl}.git\ncd voice-hatch\n./scripts/build-app.sh\nopen .build-app/VoiceHatch.app`} lang="sh" />
+
+## Guide
+
+- [Dictation](/docs/dictation/) — record, transform, and deliver text.
+- [Configuration file](/docs/configuration/) — shortcut, recording limits, and model settings.
+- [Profiles](/docs/profiles/) — app- and use-case-specific prompts, vocabulary, and abbreviations.
+- [Conversation context](/docs/context/) — include visible Slack thread messages during cleanup.
+- [CLI reference](/docs/cli/) — manage profiles, validate/reload config, and queue questions.
+- [Agent questions](/docs/questions/) — file-based voice Q&A for AI agents.
+- [Troubleshooting](/docs/troubleshooting/) — fix permission, model, and paste issues.

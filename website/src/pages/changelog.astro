@@ -20,6 +20,6 @@ const releases = changelog.split(/^## /m).slice(1).map(entry => {
       {release.description && <p>{release.description}</p>}
       <ul>{release.items.map(item => <li>{item}</li>)}</ul>
     </article>)}
-    <a href={sitePath('/download/')} class="button button-secondary">Downloads</a>
+    <a href={sitePath('/download/')} class="button button-secondary">Install</a>
   </section>
 </SiteLayout>

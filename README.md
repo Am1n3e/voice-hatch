@@ -4,7 +4,7 @@ Free, source-available dictation for macOS, built on existing open-source librar
 
 No Pro version, paywalls, accounts, analytics, or cloud service.
 
-[Website](https://am1n3e.github.io/voice-hatch/) · [Download](https://am1n3e.github.io/voice-hatch/download/) · [Documentation](https://am1n3e.github.io/voice-hatch/docs/) · [License](LICENSE) · [Third-party licenses](licenses/README.md)
+[Website](https://am1n3e.github.io/voice-hatch/) · [Install](https://am1n3e.github.io/voice-hatch/download/) · [Documentation](https://am1n3e.github.io/voice-hatch/docs/) · [License](LICENSE) · [Third-party licenses](licenses/README.md)
 
 ## Dictation and custom profiles
 
@@ -42,7 +42,7 @@ cd voice-hatch
 open .build-app/VoiceHatch.app
 ```
 
-VoiceHatch appears in the menu bar. Press **Control + Option + Space** to dictate. For text transformation, [install and configure Ollama](https://am1n3e.github.io/voice-hatch/docs/getting-started/#install-ollama); select **No cleanup** to dictate without it. See the [installation guide](https://am1n3e.github.io/voice-hatch/docs/getting-started/) for permissions.
+VoiceHatch appears in the menu bar. Press **Control + Option + Space** to dictate. For text transformation, [install and configure Ollama](https://am1n3e.github.io/voice-hatch/docs/#install-ollama); select **No cleanup** to dictate without it. See the [documentation](https://am1n3e.github.io/voice-hatch/docs/) for permissions and setup.
 
 Configuration lives in `~/.config/voicehatch/`. See the [CLI reference](https://am1n3e.github.io/voice-hatch/docs/cli/) and [agent questions guide](https://am1n3e.github.io/voice-hatch/docs/questions/).
 
